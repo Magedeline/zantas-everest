@@ -271,6 +271,9 @@ namespace Celeste.Mod.UI {
                 } else {
                     writer.WriteLine("Couldn't fetch latest frame!");
                 }
+
+                writer.WriteLine();
+                writer.WriteLine(EvalSafe(() => Everest.Lhotse.Conflicts.Analyze(error)));
             } catch (Exception ex) {
                 Logger.Error("crit-error-handler", "Error backing up log file:");
                 Logger.LogDetailed(ex, "crit-error-handler");

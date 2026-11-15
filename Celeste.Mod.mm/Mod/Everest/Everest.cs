@@ -62,7 +62,7 @@ namespace Celeste.Mod {
         /// The currently present Celeste version combined with the currently installed Everest build.
         /// </summary>
         // assume FNA since Everest Core
-        public static string VersionCelesteString => $"{Celeste.Instance.Version}-fna [Everest: {BuildString}]";
+        public static string VersionCelesteString => $"{Celeste.Instance.Version}-fna [Everest: {BuildString}] [Lhotse: {Lhotse.VersionString}]";
 
         /// <summary>
         /// UTF8 text encoding without a byte order mark, to be preferred over Encoding.UTF8
@@ -312,7 +312,7 @@ namespace Celeste.Mod {
         }
 
         internal static void Boot() {
-            Logger.Info("core", "Booting Everest");
+            Logger.Info("core", $"Booting Everest ({Lhotse.Name} {Lhotse.VersionString})");
             Logger.Info("core", $"AppDomain: {AppDomain.CurrentDomain.FriendlyName ?? "???"}");
             Logger.Info("core", $"VersionCelesteString: {VersionCelesteString}");
             Logger.Info("core", $"SystemMemoryMB: {SystemMemoryMB:F3} MB");
@@ -375,6 +375,7 @@ namespace Celeste.Mod {
             }
 
             static void UnregisterModDetour(object detour) {
+                Lhotse.Conflicts.Remove(detour);
                 if (!_DetourOwners.TryRemove(detour, out Assembly owner))
                     return;
 
@@ -392,6 +393,7 @@ namespace Celeste.Mod {
                 else
                     _DetourLog.Add($"new On.+= by {owner.GetName().Name}: {info.Method.Method.GetID()}");
 
+                Lhotse.Conflicts.Record(owner, info.Method.Method, "On", info, info.Entry);
                 RegisterModDetour(owner, info, info.Undo);
             };
             DetourManager.DetourUndone += UnregisterModDetour;
@@ -406,6 +408,7 @@ namespace Celeste.Mod {
                 else
                     _DetourLog.Add($"new IL.+= by {owner.GetName().Name}: {info.Method.Method.GetID()}");
 
+                Lhotse.Conflicts.Record(owner, info.Method.Method, "IL", info, info.ManipulatorMethod);
                 RegisterModDetour(owner, info, info.Undo);
             };
             DetourManager.ILHookUndone += UnregisterModDetour;
@@ -510,7 +513,8 @@ namespace Celeste.Mod {
             Celeste.Instance.Components.Add(STAThreadHelper.Instance);
 
             foreach (EverestModule mod in _Modules)
-                mod.Initialize();
+                using (Lhotse.LoadProfiler.Measure(mod, Lhotse.LoadProfiler.Phase.Initialize))
+                    mod.Initialize();
             _Initialized = true;
 
             DecalRegistry.LoadDecalRegistry();
@@ -544,10 +548,13 @@ namespace Celeste.Mod {
             lock (_Modules)
                 _Modules.Add(module);
 
-            module.LoadSettings();
-            module.Load();
+            using (Lhotse.LoadProfiler.Measure(module, Lhotse.LoadProfiler.Phase.Load)) {
+                module.LoadSettings();
+                module.Load();
+            }
             if (_ContentLoaded) {
-                module.LoadContent(true);
+                using (Lhotse.LoadProfiler.Measure(module, Lhotse.LoadProfiler.Phase.LoadContent))
+                    module.LoadContent(true);
             }
             if (_Initialized) {
                 if (_ModInitBatch != null)
@@ -566,7 +573,8 @@ namespace Celeste.Mod {
 
             // Initialize mods
             foreach (EverestModule module in modules)
-                module.Initialize();
+                using (Lhotse.LoadProfiler.Measure(module, Lhotse.LoadProfiler.Phase.Initialize))
+                    module.Initialize();
 
             // Re-initialize inputs + reload commands
             Input.Initialize();

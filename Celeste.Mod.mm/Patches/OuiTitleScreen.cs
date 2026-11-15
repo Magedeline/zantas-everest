@@ -67,7 +67,7 @@ namespace Celeste {
 
             arrowToVanilla = GFX.Gui["dotarrow"];
 
-            version += string.Format("\nEverest v.{0}-{1}", Everest.Version, Everest.VersionTag);
+            version += string.Format("\n{2} v.{3} (Everest v.{0}-{1})", Everest.Version, Everest.VersionTag, Everest.Lhotse.Name, Everest.Lhotse.VersionString);
 
             // Initialize DebugRC here, as the play mode can change during the intro.
             Everest.DebugRC.Initialize();

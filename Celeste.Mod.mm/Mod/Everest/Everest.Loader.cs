@@ -490,7 +490,10 @@ namespace Celeste.Mod {
 
                 // Try to load a module from a DLL
                 if (!string.IsNullOrEmpty(meta.DLL)) {
-                    if (meta.AssemblyContext.LoadAssemblyFromModPath(meta.DLL) is not Assembly asm) {
+                    Assembly asm;
+                    using (Lhotse.LoadProfiler.Measure(meta.Name, Lhotse.LoadProfiler.Phase.Assembly))
+                        asm = meta.AssemblyContext.LoadAssemblyFromModPath(meta.DLL);
+                    if (asm == null) {
                         // Don't register a module - this will cause dependencies to not load
                         Logger.Error("loader", $"Could not load DLL {meta.DLL} for mod {meta.Name}");
                         ModsWithAssemblyLoadFailures.Add(meta);

@@ -124,6 +124,10 @@ namespace Celeste {
             Everest.Events.GameLoader.LoadThread();
 
             Console.WriteLine("DONE LOADING (in " + Celeste.LoadTimer.ElapsedMilliseconds + "ms)");
+            Everest.Lhotse.LoadProfiler.LogReport();
+            Everest.Lhotse.TextureStats.LogReport();
+            Everest.Lhotse.Conflicts.LogReport();
+            Everest.Lhotse.TextureSizePrewarm.Clear();
             Celeste.LoadTimer.Stop();
             Celeste.LoadTimer = null;
 

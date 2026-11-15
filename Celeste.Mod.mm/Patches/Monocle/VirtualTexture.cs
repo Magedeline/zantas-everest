@@ -504,12 +504,15 @@ namespace Monocle {
 
             if (Metadata != null) {
                 if (Metadata.StreamAsync || MainThreadHelper.IsMainThread) {
+                    long lhotseDecodeStart = System.Diagnostics.Stopwatch.GetTimestamp();
                     Stream stream = Metadata.Stream;
+                    long lhotseOpened = System.Diagnostics.Stopwatch.GetTimestamp();
                     if (stream != null) {
                         using (stream) {
                             bool premul = false; // Assume unpremultiplied by default.
-                            if (Metadata.TryGetMeta(out TextureMeta meta))
+                            if (Everest.Lhotse.TextureSizePrewarm.MayHaveMeta(Metadata.PathVirtual) && Metadata.TryGetMeta(out TextureMeta meta))
                                 premul = meta.Premultiplied;
+                            Everest.Lhotse.TextureStats.AddOpenAndMeta(lhotseDecodeStart, lhotseOpened);
 
                             int w, h;
                             IntPtr dataPtr; // assume Texture.SetData supports Ptr since we are using FNA
@@ -520,10 +523,13 @@ namespace Monocle {
                             stream.Dispose();
                             Width = w;
                             Height = h;
+                            Everest.Lhotse.TextureStats.AddDecode(lhotseDecodeStart, w, h);
                             Load(false, () => {
+                                long lhotseUploadStart = System.Diagnostics.Stopwatch.GetTimestamp();
                                 Texture2D tex = new Texture2D(Celeste.Celeste.Instance.GraphicsDevice, w, h, false, SurfaceFormat.Color);
                                 tex.SetData(dataPtr);
                                 ContentExtensions.UnloadTextureRaw(dataPtr);
+                                Everest.Lhotse.TextureStats.AddUpload(lhotseUploadStart);
                                 return tex;
                             });
                         }
@@ -790,6 +796,16 @@ namespace Monocle {
                 return false;
             }
 
+            long lhotseStart = System.Diagnostics.Stopwatch.GetTimestamp();
+            try {
+                return PreloadInner();
+            } finally {
+                Everest.Lhotse.TextureStats.AddPreload(lhotseStart);
+            }
+        }
+
+        private bool PreloadInner() {
+
             // Preload the width / height, and if needed, the entire texture.
 
             if (!string.IsNullOrEmpty(Path)) {
@@ -816,6 +832,13 @@ namespace Monocle {
 
             } else if (Metadata != null) {
                 if (Metadata.Format == "png") {
+                    // Lhotse: size already read in parallel before the atlases were built.
+                    if (Everest.Lhotse.TextureSizePrewarm.TryTake(Metadata, out int prewarmedWidth, out int prewarmedHeight)) {
+                        Width = prewarmedWidth;
+                        Height = prewarmedHeight;
+                        return true;
+                    }
+
                     // Hard.
                     using (Stream stream = Metadata.Stream)
                         return PreloadSizeFromPNG(stream, $"{Metadata.PathVirtual} (mod {Metadata.Source.Mod?.Name ?? "*unknown*"})");

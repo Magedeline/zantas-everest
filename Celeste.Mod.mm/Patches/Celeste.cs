@@ -360,12 +360,16 @@ https://discord.gg/6qjaePQ");
                     limit = (128L * 1024L * 1024L);
 
                 patch_VirtualTexture.StartFastTextureLoading(limit);
+
+                if (firstLoad)
+                    Everest.Lhotse.TextureSizePrewarm.Run();
             }
 
             orig_LoadContent();
 
             foreach (EverestModule mod in Everest._Modules)
-                mod.LoadContent(firstLoad);
+                using (Everest.Lhotse.LoadProfiler.Measure(mod, Everest.Lhotse.LoadProfiler.Phase.LoadContent))
+                    mod.LoadContent(firstLoad);
 
             patch_VirtualTexture.StopFastTextureLoading();
 

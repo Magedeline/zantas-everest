@@ -223,9 +223,16 @@ namespace Celeste.Mod {
             }
 
             string[] files = Directory.GetFiles(dir);
+            // Lhotse: entries returned by GetFiles are known to be files, so skip the per-file
+            // File.Exists round trip that Crawl would do (the dominant cost for mods with tens of
+            // thousands of loose files). Subclasses overriding Crawl keep the original call pattern.
+            bool knownFiles = GetType() == typeof(FileSystemModContent);
             for (int i = 0; i < files.Length; i++) {
                 string file = files[i];
-                Crawl(file, root, update);
+                if (knownFiles)
+                    CrawlKnownFile(file, root, update);
+                else
+                    Crawl(file, root, update);
             }
 
             files = Directory.GetDirectories(dir);
@@ -233,6 +240,25 @@ namespace Celeste.Mod {
                 string file = files[i];
                 Crawl(file, root, update);
             }
+        }
+
+        // Same as the file branch of Crawl, for a path already known to be a file below root.
+        private void CrawlKnownFile(string file, string root, bool update) {
+            int lastIndexOfSlash = file.LastIndexOf(System.IO.Path.DirectorySeparatorChar);
+            // Ignore hidden files.
+            if (lastIndexOfSlash != -1 &&
+                lastIndexOfSlash >= root.Length &&
+                file.Length > lastIndexOfSlash + 1 &&
+                file[lastIndexOfSlash + 1] == '.')
+                return;
+
+            string path = file.Substring(root.Length + 1);
+            ModAsset asset = new FileSystemModAsset(this, file);
+
+            if (update)
+                Update(path, asset);
+            else
+                Add(path, asset);
         }
 
         protected override void Add(string path, ModAsset asset) {
@@ -1109,7 +1135,8 @@ namespace Celeste.Mod {
             public static void Crawl(ModContent meta) {
                 if (!Mods.Contains(meta))
                     Mods.Add(meta);
-                meta._Crawl();
+                using (Lhotse.LoadProfiler.Measure(meta.Mod?.Name ?? meta.Name, Lhotse.LoadProfiler.Phase.Crawl))
+                    meta._Crawl();
 
                 if (_ContentLoaded) {
                     // We're late-loading this mod and thus need to manually ingest new assets.
