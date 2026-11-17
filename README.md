@@ -1,6 +1,6 @@
 # Everest - Celeste Mod Loader / Base API
 
-### License: GPL-3.0 (forked from Everest, which is MIT - see `LICENSE-MIT`)
+### License: MIT
 
 ----
 
