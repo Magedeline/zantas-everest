@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lhotse: an unofficial Everest fork for Celeste 1.5</title>
+<meta name="description" content="Lhotse is an unofficial, experimental fork of the Everest mod loader that runs on Celeste 1.5. Free and open source.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23184a78' d='M0 32 12 6l6 11 4-5 10 20z'/><path fill='%23e2a52b' d='m8.300 14 7.700 0 1.600 3H7z'/></svg>">
+<style>
+  :root {
+    --sky: #a9d3ea;
+    --ice: #eef6fa;
+    --face: #2f77ab;
+    --deep: #123a5f;
+    --band: #e2a52b;
+    --far: #7db4d3;
+    --step: 1.25rem;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--deep);
+    background: var(--ice);
+    font: 400 1.125rem/1.55 Bahnschrift, "DIN Alternate", "Avenir Next", system-ui, sans-serif;
+  }
+  a { color: #1b5c90; text-underline-offset: .18em; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--deep); outline-offset: 3px; border-radius: 2px; }
+  .column { width: min(100% - 2.5rem, 44rem); margin-inline: auto; }
+
+  .hero { background: var(--sky); overflow: hidden; }
+  .intro { width: min(100% - 2.5rem, 72rem); margin-inline: auto; padding-top: clamp(2rem, 6vw, 4.5rem); position: relative; z-index: 1; }
+  h1 {
+    margin: 0;
+    max-width: 13ch;
+    font-size: clamp(2.6rem, 7.2vw, 5.6rem);
+    font-weight: 700;
+    font-stretch: 75%;
+    line-height: .98;
+    letter-spacing: -.015em;
+  }
+  .intro p { max-width: 36rem; margin: var(--step) 0 0; font-size: 1.25rem; line-height: 1.45; }
+  .get { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 1.75rem; }
+  .get a.download {
+    padding: .85rem 1.5rem .8rem;
+    background: var(--band);
+    color: #1c2733;
+    font-size: 1.25rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 6px;
+  }
+  .get a.download:hover { background: #f0b743; }
+  .get span { font-size: 1rem; }
+
+  .ridge { display: block; width: 100%; min-width: 46rem; height: auto; margin-top: -3rem; }
+  .ridge text { font: 600 17px Bahnschrift, "DIN Alternate", system-ui, sans-serif; fill: var(--deep); }
+  .ridge .small { font-weight: 400; font-size: 15px; }
+  .crop { overflow: hidden; display: flex; justify-content: flex-end; }
+
+  main { padding-block: 3.5rem 5rem; }
+  h2 { margin: 3.5rem 0 .75rem; font-size: 1.9rem; font-stretch: 85%; font-weight: 700; line-height: 1.15; }
+  main > :first-child h2, main .first { margin-top: 0; }
+  p, li { max-width: 40rem; }
+  li + li { margin-top: .5rem; }
+  ol, ul { padding-left: 1.4rem; }
+  .notice { background: #fbe9c1; padding: 1.25rem 1.5rem; border-left: 10px solid var(--band); }
+  .notice p { margin: 0; }
+  .notice p + p { margin-top: .75rem; }
+  .hash { overflow-wrap: anywhere; font: .95rem/1.5 Consolas, monospace; background: #dcebf3; padding: .75rem 1rem; }
+  footer { background: var(--deep); color: #dcebf3; padding-block: 2.5rem; font-size: 1rem; }
+  footer a { color: #fff; }
+  footer a:focus-visible { outline-color: #fff; }
+  @media (max-width: 40rem) { .ridge { margin-top: 0; } .ridge text { font-size: 24px; } .ridge .small { font-size: 21px; } .ridge .name { transform: translateY(-8px); } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="intro">
+    <h1>The peak next to Everest</h1>
+    <p>Lhotse is an unofficial fork of the Everest mod loader. It runs on Celeste 1.5, the beta that moved the game to new sound, graphics and .NET versions.</p>
+    <div class="get">
+      <a class="download" href="https://github.com/Magedeline/zantas-everest/releases/latest/download/Lhotse-Setup.exe">Download for Windows</a>
+      <span>Version 1.6843, 63 MB. You need your own copy of Celeste 1.5.</span>
+    </div>
+  </div>
+  <div class="crop">
+  <svg class="ridge" viewBox="0 0 1200 430" role="img" aria-label="Ridge line from Everest, 8,849 metres, over the South Col to Lhotse, 8,516 metres">
+    <defs><clipPath id="face"><path d="M640 262 690 226 742 206 786 168 828 154 860 186 896 204 944 252 1006 286 1062 330 1128 350 1200 384V430H560V300z"/></clipPath></defs>
+    <path fill="#7db4d3" d="M0 352 70 318 128 308 194 250 238 234 290 166 328 152 368 100 394 134 428 152 474 222 532 260 584 272 640 262 700 290 760 430H0z"/>
+    <path fill="#2f77ab" d="M640 262 690 226 742 206 786 168 828 154 860 186 896 204 944 252 1006 286 1062 330 1128 350 1200 384V430H560L584 330z"/>
+    <path clip-path="url(#face)" fill="#e2a52b" d="M640 262 720 236 786 218 850 226 910 214 980 246 1040 274V300L970 268 906 240 852 252 790 242 730 262 612 306z"/>
+    <path fill="#eef6fa" d="M0 430v-26l150 10 190-22 210 20 170-18 210 22 160-16 110 10v24z"/>
+    <text class="name" x="368" y="62" text-anchor="middle">Everest</text>
+    <text class="small" x="368" y="82" text-anchor="middle">8,849 m</text>
+    <text class="name" x="828" y="112" text-anchor="middle">Lhotse</text>
+    <text class="small" x="828" y="132" text-anchor="middle">8,516 m</text>
+  </svg>
+  </div>
+</header>
+
+<main class="column">
+  <div class="notice">
+    <p><strong>This is an early preview.</strong> Installing, updating and removing were tested on Windows, and an earlier build ran levels of Celeste 1.5. This exact version has not been played yet, and Linux and macOS are untested. Back up your saves first.</p>
+    <p>Lhotse is not made, checked or supported by the Everest team. Please report problems <a href="https://github.com/Magedeline/zantas-everest/issues">here</a>, not to them. If you play Celeste 1.4, use the <a href="https://everestapi.github.io/">official Everest</a>.</p>
+  </div>
+
+  <h2>Install it</h2>
+  <ol>
+    <li>Close Celeste and run <strong>Lhotse-Setup.exe</strong>. It finds Celeste from Steam, itch.io, Epic or GOG; you can also choose the folder yourself.</li>
+    <li>Windows may say it does not know this program, because it has no paid signature. Compare the file with the checksum below first. Then choose “More info” and “Run anyway”.</li>
+    <li>Press <strong>Install</strong>. The first time, it also downloads Microsoft’s .NET 10 runtime.</li>
+  </ol>
+  <p>To go back, run the same program and press <strong>Remove</strong>. It puts the original game files back and leaves your mods and saves alone.</p>
+
+  <h2>Which mods work</h2>
+  <p>Celeste 1.5 changed parts of the game that many mods depend on. Expect this:</p>
+  <ul>
+    <li>Maps, sprites and dialog load the way they do on Celeste 1.4.</li>
+    <li>Mods with their own code may need an update from their author, most of all if they play sounds or change the player.</li>
+    <li>Custom sound banks must be built with FMOD 2.03. Banks made for Celeste 1.4 do not load.</li>
+  </ul>
+
+  <h2>What is different from Everest</h2>
+  <ul>
+    <li>Runs on Celeste 1.5, with FMOD 2.03, SDL3 and .NET 10.</li>
+    <li>Includes everything in the official stable build 6842.</li>
+    <li>Dying no longer makes the game stop for a full memory clean-up. With many mods, that took about a quarter of a second.</li>
+    <li>Mods that were released as slow debug builds are optimised when they load.</li>
+    <li>The log names every frame that takes longer than 50 ms, and the room it happened in.</li>
+    <li>The log shows which mods load slowly, and which ones change the same part of the game.</li>
+  </ul>
+
+  <h2>Check the download</h2>
+  <p>In PowerShell, <code>Get-FileHash Lhotse-Setup.exe</code> must show this SHA-256:</p>
+  <p class="hash">ffdcdf778c86146678c8af100a3dcb80485d966478de4b3f728a031126f59c12</p>
+  <p>The <a href="https://github.com/Magedeline/zantas-everest">source code</a> and the <a href="https://github.com/Magedeline/zantas-everest/releases/latest">release with all files</a> are on GitHub.</p>
+</main>
+
+<footer>
+  <div class="column">
+    <p>Lhotse is free under the MIT License, like <a href="https://github.com/EverestAPI/Everest">Everest</a>, which was made by the Everest Team and does nearly all of the work here. Celeste is a game by Maddy Makes Games, who are not connected to this project. No game files are included.</p>
+  </div>
+</footer>
+
+</body>
+</html>
