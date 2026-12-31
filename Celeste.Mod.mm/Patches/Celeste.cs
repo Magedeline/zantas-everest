@@ -72,6 +72,10 @@ namespace Celeste {
                     writer.WriteLine();
                     writer.WriteLine("# FNA only: force OpenGL (might be necessary to bypass a load crash on some PCs).");
                     writer.WriteLine("#--graphics OpenGL");
+#if CELESTE_1_5
+                    writer.WriteLine("# Windows uses D3D11 by default. To use the newer SDL_GPU (Vulkan), which needs more graphics memory with big mods:");
+                    writer.WriteLine("#--graphics SDLGPU");
+#endif
                     writer.WriteLine();
                     writer.WriteLine("# Change default log level (verbose will print all logs).");
                     writer.WriteLine("#--loglevel verbose");
@@ -247,6 +251,14 @@ namespace Celeste {
                 }
                 // No --disable-lateswaptear as that is now explicitly opt-in
             }
+
+#if CELESTE_1_5
+            // Zantas: Celeste 1.5's FNA3D prefers SDL_GPU (Vulkan), which needs about twice the graphics memory for the many small
+            // textures of mods. With a big mod it no longer fits on the card, and every frame waits for system memory.
+            // Use Direct3D 11 like Celeste 1.4, unless something else was asked for (for example "--graphics SDLGPU").
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FNA3D_FORCE_DRIVER")))
+                SetEnvVar("FNA3D_FORCE_DRIVER", "D3D11");
+#endif
 
             // Force "Headless" driver
             if (Everest.Flags.IsHeadless) {
