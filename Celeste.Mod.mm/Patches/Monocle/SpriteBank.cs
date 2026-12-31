@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Xml;
 
 namespace Monocle {
@@ -73,6 +74,9 @@ namespace Monocle {
                     .Select(kvp => kvp.Value)
                     .ToList();
 
+            // Looking sprites up by name in the document itself means walking through all of them each time
+            Dictionary<string, XmlNode> spritesByName = getChildElementsByName(sprites);
+
             foreach (ModAsset modAsset in modAssets) {
                 string modPath = modAsset.Source.Mod.PathDirectory;
                 if (string.IsNullOrEmpty(modPath))
@@ -89,18 +93,21 @@ namespace Monocle {
 
                         XmlNode importedNode = spriteBankXml.ImportNode(node, true);
 
-                        XmlNode existingNode = sprites.SelectSingleNode(node.Name);
-                        if (existingNode != null) {
+                        if (spritesByName.TryGetValue(node.Name, out XmlNode existingNode)) {
                             // Unfortuately we don't know what spritebank added the element that's being replaced
                             Logger.Warn("Content", $"CONFLICT in {modPath}{Path.DirectorySeparatorChar}{filename}: Overriding element {node.Name}.");
                             sprites.ReplaceChild(importedNode, existingNode);
                         } else
                             sprites.AppendChild(importedNode);
+                        spritesByName[node.Name] = importedNode;
                     }
                 }
             }
             return spriteBankXml;
         }
+
+        // The vanilla document is the same one for every mod, and nothing changes it
+        private static readonly ConditionalWeakTable<XmlDocument, Dictionary<string, XmlNode>> vanillaSpritesByDocument = new();
 
         /// <summary>
         /// Returns a mod SpriteBank with all sprites copy-pasted and unmodified from the vanilla SpriteBank filtered out.
@@ -111,7 +118,8 @@ namespace Monocle {
         /// <param name="path">The path to the SpriteBank file, for logging</param>
         /// <returns>The mod SpriteBank with all sprites identical to vanilla filtered out.</returns>
         internal static XmlDocument GetSpriteBankExcludingVanillaCopyPastes(XmlDocument vanillaSpritesXml, XmlDocument modSpritesXml, string path) {
-            XmlNode vanillaSprites = vanillaSpritesXml["Sprites"];
+            // JungleHelper hooks the IL of this method, so keep its signature and its log messages
+            Dictionary<string, XmlNode> vanillaSprites = vanillaSpritesByDocument.GetValue(vanillaSpritesXml, xml => getChildElementsByName(xml["Sprites"]));
             XmlNode modSprites = modSpritesXml["Sprites"];
 
             List<XmlNode> pendingDeletion = new List<XmlNode>();
@@ -119,8 +127,7 @@ namespace Monocle {
 
             // go through all the sprites.
             foreach (XmlNode modNode in getChildElements(modSprites)) {
-                XmlNode vanillaNode = vanillaSprites.SelectSingleNode(modNode.Name);
-                if (vanillaNode != null) {
+                if (vanillaSprites.TryGetValue(modNode.Name, out XmlNode vanillaNode)) {
                     if (xmlNodesAreIdentical(vanillaNode, modNode)) {
                         // mod XML identical to vanilla, mark it for deletion.
                         pendingDeletion.Add(modNode);
@@ -183,6 +190,16 @@ namespace Monocle {
 
             // everything matches!
             return true;
+        }
+
+        /// <summary>
+        /// Gets the child elements of the given node by name. If a name is used more than once, the first one counts.
+        /// </summary>
+        private static Dictionary<string, XmlNode> getChildElementsByName(XmlNode node) {
+            Dictionary<string, XmlNode> result = new Dictionary<string, XmlNode>();
+            foreach (XmlNode childNode in getChildElements(node))
+                result.TryAdd(childNode.Name, childNode);
+            return result;
         }
 
         /// <summary>

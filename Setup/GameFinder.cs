@@ -20,9 +20,19 @@ namespace Lhotse.Setup {
             }
             return found.Where(d => !string.IsNullOrEmpty(d)).Select(d => d.Replace('/', '\\').TrimEnd('\\'))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Where(d => Installer.GetState(d) != GameState.NotCeleste)
-                .OrderBy(d => Installer.GetState(d) == GameState.OldCeleste ? 1 : 0)
+                .Select(d => new { Dir = d, State = StateOf(d) })
+                .Where(d => d.State != GameState.NotCeleste)
+                .OrderBy(d => Installer.CanInstall(d.State) ? 0 : 1)
+                .Select(d => d.Dir)
                 .ToList();
+        }
+
+        private static GameState StateOf(string dir) {
+            try {
+                return Installer.GetState(dir);
+            } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException) {
+                return GameState.NotCeleste;
+            }
         }
 
         private static IEnumerable<string> Steam() {

@@ -4,7 +4,7 @@ Builds this fork of Everest and packs it.
   scripts/build-release.ps1 -Target 1.5 -Build 6843 [-Revision 0] [-Out artifacts] [-Setup]
 
 -Target 1.4 needs nothing else. -Target 1.5 needs reference copies of Celeste 1.5's Celeste.dll and FNA.dll
-in lib-celeste-1.5/ (never commit those). -Setup also builds the Windows installer around main.zip.
+in lib-celeste-1.5/ (never commit those). -Setup also builds the Windows installer around the package.
 Works in Windows PowerShell and in pwsh on any system; the setup program itself only builds on Windows.
 #>
 param(
@@ -61,7 +61,7 @@ $forbidden = Get-ChildItem "$stage/main" -Recurse -File | Where-Object { $_.Name
 if ($forbidden) { throw "Game files in the package: $($forbidden.FullName -join ', ')" }
 
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-$zip = Join-Path $stage 'main.zip'
+$zip = Join-Path $stage "main-celeste-$Target.zip"
 $prefix = (Resolve-Path "$stage/main").Path.Length + 1
 $archive = [IO.Compression.ZipFile]::Open($zip, 'Create')
 try {

@@ -97,13 +97,30 @@ namespace NETCoreifier {
         }
 
         /// <summary>
+        /// Makes the JIT optimize a module that was released as a debug build. Debug builds never inline, and hooks may rely on that,
+        /// so its methods stay that way.
+        /// </summary>
+        /// <returns>true if the module was a debug build</returns>
+        public static bool OptimizeDebugBuild(ModuleDefinition module) {
+            CustomAttribute attr = module.Assembly.CustomAttributes.FirstOrDefault(a => a.AttributeType.FullName == typeof(DebuggableAttribute).FullName);
+            if (attr == null || attr.ConstructorArguments.Count != 1 || attr.ConstructorArguments[0].Value is not int modes)
+                return false;
+            if ((modes & (int) DebuggableAttribute.DebuggingModes.DisableOptimizations) == 0)
+                return false;
+
+            attr.ConstructorArguments[0] = new CustomAttributeArgument(attr.ConstructorArguments[0].Type, modes & ~(int) DebuggableAttribute.DebuggingModes.DisableOptimizations);
+            PreventInlining(module, 0);
+            return true;
+        }
+
+        /// <summary>
         /// Stops the JIT from inlining the methods of a module which is already built for .NET Core, so that hooks on them always run.
         /// Framework modules get the same treatment (with the same size limit) from <see cref="NetFrameworkModder"/>.
         /// </summary>
-        private static void PreventInlining(ModuleDefinition module) {
+        private static void PreventInlining(ModuleDefinition module, int minCodeSize = 20) {
             foreach (TypeDefinition type in module.GetTypes())
                 foreach (MethodDefinition method in type.Methods)
-                    if (method.HasBody && method.Body.CodeSize >= 20 && (method.ImplAttributes & Mono.Cecil.MethodImplAttributes.AggressiveInlining) == 0)
+                    if (method.HasBody && method.Body.CodeSize >= minCodeSize && (method.ImplAttributes & Mono.Cecil.MethodImplAttributes.AggressiveInlining) == 0)
                         method.ImplAttributes |= Mono.Cecil.MethodImplAttributes.NoInlining;
         }
 

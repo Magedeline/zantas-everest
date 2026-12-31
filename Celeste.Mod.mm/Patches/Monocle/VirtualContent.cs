@@ -39,7 +39,8 @@ namespace Monocle {
                 vt = (VirtualTexture) (object) new patch_VirtualTexture(path);
             }
 
-            assets.Add(vt);
+            lock (assets)
+                assets.Add(vt);
             return vt;
         }
 
@@ -48,8 +49,20 @@ namespace Monocle {
         /// </summary>
         public static VirtualTexture CreateTexture(ModAsset metadata) {
             VirtualTexture virtualTexture = (VirtualTexture) (object) new patch_VirtualTexture(metadata);
-            assets.Add(virtualTexture);
+            lock (assets)
+                assets.Add(virtualTexture);
             return virtualTexture;
+        }
+
+        // Zantas: with many mods the list has about 90,000 textures. What gets removed during play was usually added
+        // recently (render targets of the current room), so search from the end.
+        [MonoModReplace]
+        internal static void Remove(VirtualAsset asset) {
+            lock (assets) {
+                int index = assets.LastIndexOf(asset);
+                if (index >= 0)
+                    assets.RemoveAt(index);
+            }
         }
 
         [MonoModIgnore]

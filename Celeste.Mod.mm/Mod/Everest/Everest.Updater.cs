@@ -180,16 +180,17 @@ namespace Celeste.Mod {
             };
 
             /// <summary>
-            /// Reads this fork's GitHub releases. Releases without a main.zip or a "v1.BUILD.x" tag are skipped.
+            /// Reads this fork's GitHub releases. Every release has a build number of its own ("v1.BUILD.0") and a package for
+            /// Celeste 1.5; drafts, pre-releases and anything else are skipped.
             /// </summary>
             private static List<Entry> ForkReleasesParser(Source source, string dataRaw) {
                 List<Entry> entries = new List<Entry>();
                 foreach (JObject release in JArray.Parse(dataRaw)) {
-                    Match tag = Regex.Match(release["tag_name"]?.ToString() ?? "", @"^v1\.(\d+)\.\d+");
-                    if (!tag.Success || (release["draft"]?.ToObject<bool>() ?? false))
+                    Match tag = Regex.Match(release["tag_name"]?.ToString() ?? "", @"^v1\.(\d+)\.0$");
+                    if (!tag.Success || (release["draft"]?.ToObject<bool>() ?? false) || (release["prerelease"]?.ToObject<bool>() ?? false))
                         continue;
 
-                    JToken asset = (release["assets"] as JArray)?.FirstOrDefault(a => a["name"]?.ToString() == "main.zip");
+                    JToken asset = (release["assets"] as JArray)?.FirstOrDefault(a => a["name"]?.ToString() == "main-celeste-1.5.zip");
                     if (asset == null)
                         continue;
 
@@ -237,7 +238,8 @@ namespace Celeste.Mod {
 
                     List<Entry> all = new List<Entry>();
                     foreach (Source source in Sources) {
-                        if (source.Entries == null || source.Name != CoreModule.Settings.CurrentBranch)
+                        // With a single source (Celeste 1.5) there is no branch to choose
+                        if (source.Entries == null || (Sources.Count > 1 && source.Name != CoreModule.Settings.CurrentBranch))
                             continue;
                         all.AddRange(source.Entries);
                     }

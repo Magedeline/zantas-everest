@@ -220,6 +220,8 @@ namespace Celeste.Mod {
             if (gameTime == null)
                 return;
 
+            Everest.Lhotse.FrameWatch.Tick();
+
             base.Update(gameTime);
         }
 

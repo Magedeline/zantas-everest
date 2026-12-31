@@ -172,7 +172,16 @@ public static class BackUp {
         } else if(File.Exists(from)) {
             if (File.Exists(from) && !File.Exists(to)) {
                 Logger.LogLine($"Backing up {from} => {to}");
-                File.Copy(from, to);
+                // Zantas: a half-written backup would later be taken for the original, so only give it its name once it is complete
+                string temp = to + ".tmp";
+                using (FileStream input = File.OpenRead(from))
+                using (FileStream output = File.Create(temp)) {
+                    input.CopyTo(output);
+                    output.Flush(true);
+                }
+                if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                    File.SetUnixFileMode(temp, File.GetUnixFileMode(from));
+                File.Move(temp, to);
             }
         }
     }

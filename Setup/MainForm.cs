@@ -89,16 +89,10 @@ namespace Lhotse.Setup {
             } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException) {
                 // Half-typed or unreadable path
             }
-            switch (state) {
-                case GameState.NotCeleste: status.Text = "Choose the folder that has Celeste.exe in it."; break;
-                case GameState.OldCeleste: status.Text = "This is Celeste 1.4 or older. Lhotse needs Celeste 1.5. For this version, use the official Everest."; break;
-                case GameState.Vanilla15: status.Text = "Celeste 1.5 found. Ready to install."; break;
-                case GameState.Modded15: status.Text = "Everest is already installed here. Install updates it."; break;
-                case GameState.Broken15: status.Text = "The original game files are missing. Verify the game's files in Steam first."; break;
-            }
+            status.Text = Installer.Describe(state);
             install.Text = state == GameState.Modded15 ? "&Update" : "&Install";
-            install.Enabled = !busy && (state == GameState.Vanilla15 || state == GameState.Modded15);
-            uninstall.Enabled = !busy && state == GameState.Modded15;
+            install.Enabled = !busy && Installer.CanInstall(state);
+            uninstall.Enabled = !busy && Installer.CanUninstall(state);
         }
 
         private async Task Run(Action<string, Action<string>> action) {

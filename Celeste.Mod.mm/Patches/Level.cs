@@ -625,6 +625,34 @@ namespace Celeste {
             return loaded != null;
         }
 
+        // Zantas: vanilla runs a full blocking garbage collection on every death. With many mods installed that takes a quarter
+        // of a second, so do what room transitions already do. Scene changes still collect everything.
+        [MonoModIgnore]
+        [PatchLevelReload]
+        public new extern void Reload();
+
+        // Some mods leave textures behind that only a full collection frees, so still do one in the background now and then.
+        private const int _ReloadsPerFullCollection = 25;
+        private static readonly object _ReloadGCLock = Tuple.Create(new object(), "Level Reload full GC.Collect");
+        private static int _ReloadsSinceFullCollection, _LastFullCollectionCount;
+        private static void _ReloadGCCollect() {
+            int count = GC.CollectionCount(2);
+            if (count != _LastFullCollectionCount) {
+                _LastFullCollectionCount = count;
+                _ReloadsSinceFullCollection = 0;
+            }
+
+            if (++_ReloadsSinceFullCollection < _ReloadsPerFullCollection || (!CoreModule.Settings.MultithreadedGC ?? false)) {
+                _GCCollect();
+                return;
+            }
+
+            _ReloadsSinceFullCollection = 0;
+            QueuedTaskHelperV2.Do(_ReloadGCLock, () => {
+                GC.Collect(2, GCCollectionMode.Forced, false);
+            });
+        }
+
         private static object _GCCollectLock = Tuple.Create(new object(), "Level Transition GC.Collect");
         private static void _GCCollect() {
             if (!CoreModule.Settings.MultithreadedGC ?? false) {
@@ -914,6 +942,12 @@ namespace MonoMod {
     /// </summary>
     [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchTransitionRoutine))]
     class PatchTransitionRoutineAttribute : Attribute { }
+
+    /// <summary>
+    /// Replace the blocking garbage collection when a level is reloaded (after a death).
+    /// </summary>
+    [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchLevelReload))]
+    class PatchLevelReloadAttribute : Attribute { }
 
     /// <summary>
     /// A patch for the CanPause getter that skips the saving check.
@@ -1302,6 +1336,16 @@ namespace MonoMod {
                 // Replace the method call.
                 cursor.Next.Operand = m_GCCollect;
             });
+        }
+
+        public static void PatchLevelReload(ILContext il, CustomAttribute attrib) {
+            MethodDefinition m_GCCollect = il.Method.DeclaringType.FindMethod("System.Void _ReloadGCCollect()");
+
+            ILCursor cursor = new ILCursor(il);
+            cursor.GotoNext(instr => instr.MatchCall("System.GC", "Collect"));
+            cursor.Next.Operand = m_GCCollect;
+            cursor.GotoNext(instr => instr.MatchCall("System.GC", "WaitForPendingFinalizers"));
+            cursor.Remove();
         }
 
         public static void PatchLevelCanPause(ILContext il, CustomAttribute attrib) {

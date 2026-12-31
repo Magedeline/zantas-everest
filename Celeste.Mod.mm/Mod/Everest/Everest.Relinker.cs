@@ -227,6 +227,11 @@ namespace Celeste.Mod {
                     if (!meta.IsNetCoreOnlyMod)
                         NETCoreifier.Coreifier.ConvertToNetCore(modder, sharedDeps: true, preventInlining: true);
 
+                    // Zantas: many mods are released as debug builds, whose code runs several times slower.
+                    // Unpacked mods are left alone, so that their authors can still debug them.
+                    if (!string.IsNullOrEmpty(meta.PathArchive) && NETCoreifier.Coreifier.OptimizeDebugBuild(modder.Module))
+                        Logger.Info("relinker", $"{meta} - {asmname} is a debug build; enabling optimizations");
+
                     // Write patched assembly and debug symbols back to disk (always as portable PDBs though)
                     // Fall back to a temporary output path if the given one is unavailable for some reason
                     bool temporaryASM = false;

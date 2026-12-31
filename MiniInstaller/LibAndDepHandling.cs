@@ -179,7 +179,7 @@ public static class LibAndDepHandling {
             throw new Exception($"Invalid target .NET version! - '{netVer}'");
 
         //.runtimeconfig.json
-        using (FileStream fs = File.OpenWrite(Path.ChangeExtension(execAsm, ".runtimeconfig.json")))
+        using (FileStream fs = File.Create(Path.ChangeExtension(execAsm, ".runtimeconfig.json")))
         using (Utf8JsonWriter writer = new Utf8JsonWriter(fs, new JsonWriterOptions() { Indented = true })) {
             writer.WriteStartObject();
             writer.WriteStartObject("runtimeOptions");
@@ -212,7 +212,7 @@ public static class LibAndDepHandling {
         foreach (string dep in manualDeps)
             DiscoverAssemblies(dep);
 
-        using (FileStream fs = File.OpenWrite(Path.ChangeExtension(execAsm, ".deps.json")))
+        using (FileStream fs = File.Create(Path.ChangeExtension(execAsm, ".deps.json")))
         using (Utf8JsonWriter writer = new Utf8JsonWriter(fs, new JsonWriterOptions() { Indented = true })) {
             writer.WriteStartObject();
 

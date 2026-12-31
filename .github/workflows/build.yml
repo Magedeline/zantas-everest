@@ -56,7 +56,8 @@ jobs:
         id: number
         shell: pwsh
         run: |
-          # A tag v1.6843.0 is build 6843, revision 0. Other builds use the newest tag, with the run number as revision.
+          # A tag v1.6843.0 is build 6843. Every release needs a new build number: the in-game updater only compares that.
+          # Other builds use the newest tag, with the run number as revision.
           $tag = if ('${{ github.ref_type }}' -eq 'tag') { '${{ github.ref_name }}' } else { git describe --tags --abbrev=0 --match 'v1.*' 2>$null }
           $build = 0; $revision = ${{ github.run_number }}
           if ($tag -match '^v1\.(\d+)\.(\d+)') { $build = $Matches[1]; if ('${{ github.ref_type }}' -eq 'tag') { $revision = $Matches[2] } }
@@ -76,6 +77,6 @@ jobs:
         with:
           name: everest-celeste-${{ matrix.target }}
           path: |
-            artifacts/stage-${{ matrix.target }}/main.zip
+            artifacts/stage-${{ matrix.target }}/main-celeste-*.zip
             artifacts/stage-${{ matrix.target }}/*.exe
             artifacts/stage-${{ matrix.target }}/SHA256SUMS.txt

@@ -21,12 +21,16 @@ namespace Lhotse.Setup {
             if (install || uninstall) {
                 if (install == uninstall || dirArg < 0 || dirArg + 1 >= args.Length)
                     return 2;
-                string dir = Path.GetFullPath(args[dirArg + 1]);
-                string log = Path.Combine(dir, "lhotse-setup-log.txt");
+                string dir = args[dirArg + 1];
                 void Log(string line) {
-                    try { File.AppendAllText(log, line + Environment.NewLine); } catch (IOException) { }
+                    try {
+                        File.AppendAllText(Path.Combine(dir, "lhotse-setup-log.txt"), line + Environment.NewLine);
+                    } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException) {
+                        // Only the exit code is left to tell
+                    }
                 }
                 try {
+                    dir = Path.GetFullPath(dir);
                     if (install)
                         Installer.Install(dir, Log);
                     else
