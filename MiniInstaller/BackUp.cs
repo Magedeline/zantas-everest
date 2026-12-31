@@ -72,7 +72,11 @@ public static class BackUp {
 
         // Apply patch vanilla libraries
         string patchLibsDir = Path.Combine(Globals.PathEverestLib, "lib-vanilla");
-        if (Directory.Exists(patchLibsDir)) {
+        if (Directory.Exists(patchLibsDir) && Globals.VanillaIsNetCore) {
+            // Zantas: these libraries are replacements for Celeste 1.4's; Celeste 1.5+ keeps the ones it shipped with
+            Logger.LogLine("Skipping patch vanilla libraries (Celeste 1.5 or later)");
+            Directory.Delete(patchLibsDir, recursive: true);
+        } else if (Directory.Exists(patchLibsDir)) {
             static void ApplyVanillaPatchLibs(string patchLibsDir, string targetDir) {
                 foreach (string src in Directory.GetFileSystemEntries(patchLibsDir)) {
                     string dst = Path.Combine(targetDir, Path.GetRelativePath(patchLibsDir, src));
