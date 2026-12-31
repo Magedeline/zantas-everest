@@ -106,7 +106,9 @@ namespace MonoMod {
             RemoveDependencyPatches();
 
             // Downgrade to SDL2 until SDL3 support is added
+#if !CELESTE_1_5
             RelinkSDLCalls(modder, 3, 2);
+#endif
         }
 
         private static Version DetermineGameVersion(MonoModder modder) {

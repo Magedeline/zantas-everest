@@ -32,6 +32,9 @@ namespace NETCoreifier {
                 // Convert the module
                 ConvertToNetCore(module);
 
+                // Celeste 1.5+ is already a .NET Core assembly, so the conversion above left its methods alone
+                PreventInlining(module);
+
                 // Write the converted module
                 module.Write(outputAsm ?? inputAsm, new WriterParameters() { WriteSymbols = readerParams.ReadSymbols });
             } finally {
@@ -91,6 +94,17 @@ namespace NETCoreifier {
                     modder.AutoPatch();
                 }
             }
+        }
+
+        /// <summary>
+        /// Stops the JIT from inlining the methods of a module which is already built for .NET Core, so that hooks on them always run.
+        /// Framework modules get the same treatment (with the same size limit) from <see cref="NetFrameworkModder"/>.
+        /// </summary>
+        private static void PreventInlining(ModuleDefinition module) {
+            foreach (TypeDefinition type in module.GetTypes())
+                foreach (MethodDefinition method in type.Methods)
+                    if (method.HasBody && method.Body.CodeSize >= 20 && (method.ImplAttributes & Mono.Cecil.MethodImplAttributes.AggressiveInlining) == 0)
+                        method.ImplAttributes |= Mono.Cecil.MethodImplAttributes.NoInlining;
         }
 
     }

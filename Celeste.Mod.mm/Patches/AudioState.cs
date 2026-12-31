@@ -1,5 +1,7 @@
 #pragma warning disable CS0626 // Method, operator, or accessor is marked external and has no attributes on it
 
+using Celeste.Mod.Helpers;
+
 namespace Celeste {
     class patch_AudioState : AudioState {
 
@@ -8,8 +10,8 @@ namespace Celeste {
         public extern void orig_Apply(bool forceSixteenthNoteHack = false);
         public new void Apply(bool forceSixteenthNoteHack = false) {
             orig_Apply(forceSixteenthNoteHack);
-            if (AmbienceVolume.HasValue)
-                Audio.CurrentAmbienceEventInstance?.setVolume(AmbienceVolume.Value);
+            if (AmbienceVolume.HasValue && Audio.CurrentAmbienceEventInstance.IsSet())
+                Audio.CurrentAmbienceEventInstance.setVolume(AmbienceVolume.Value);
         }
 
         public void Apply() {

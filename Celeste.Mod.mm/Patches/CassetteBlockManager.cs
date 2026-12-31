@@ -4,6 +4,7 @@
 
 using Celeste.Mod.Entities;
 using Celeste.Mod.Meta;
+using Celeste.Mod.Helpers;
 using FMOD.Studio;
 using Monocle;
 using MonoMod;
@@ -79,14 +80,15 @@ namespace Celeste {
                 sfx = Audio.CurrentMusicEventInstance;
             }
 
-            if (sfx == null && !isLevelMusic) {
+            if (!sfx.IsSet() && !isLevelMusic) {
                 string cassetteSong = AreaData.Areas[SceneAs<Level>().Session.Area.ID].CassetteSong;
                 sfx = Audio.CreateInstance(cassetteSong);
                 Audio.Play(SFX.game_gen_cassetteblock_switch_2);
 
                 if (leadBeats == 0) {
                     beatIndex = 0;
-                    sfx?.start();
+                    if (sfx.IsSet())
+                        sfx.start();
                 }
             } else {
                 AdvanceMusic(Engine.DeltaTime * tempoMult);
@@ -125,13 +127,13 @@ namespace Celeste {
                 leadBeats--;
                 if (leadBeats == 0) {
                     beatIndex = 0;
-                    if (!isLevelMusic)
-                        sfx?.start();
+                    if (!isLevelMusic && sfx.IsSet())
+                        sfx.start();
                 }
             }
 
-            if (leadBeats <= 0) {
-                sfx?.setParameterValue("sixteenth_note", GetSixteenthNote());
+            if (leadBeats <= 0 && sfx.IsSet()) {
+                sfx.SetParam("sixteenth_note", GetSixteenthNote());
             }
         }
 

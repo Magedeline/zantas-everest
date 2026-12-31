@@ -3,6 +3,9 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net8.0</TargetFramework>
+        <TargetFramework Condition="'$(CelesteTarget)' == '1.5'">net10.0</TargetFramework>
+        <PitonRuntimeConfig>..\lib-ext\piton-runtime.yaml</PitonRuntimeConfig>
+        <PitonRuntimeConfig Condition="'$(CelesteTarget)' == '1.5'">..\piton-runtime-net10\piton-runtime.yaml</PitonRuntimeConfig>
         <Nullable>enable</Nullable>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <UseAppHost>false</UseAppHost> <!-- EverestSplash will create its own AppHosts -->
@@ -16,7 +19,7 @@
             <LogicalName>%(EmbeddedResource.Identity)</LogicalName>
         </EmbeddedResource>
         <!-- Only include this for standalone mode, MiniInstaller includes this same file -->
-        <Content Include="..\lib-ext\piton-runtime.yaml" TargetPath="piton-runtime.yaml" CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
+        <Content Include="$(PitonRuntimeConfig)" TargetPath="piton-runtime.yaml" CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
     </ItemGroup>
 
     <!-- Resolve AppHosts -->

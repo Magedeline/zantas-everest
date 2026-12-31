@@ -41,6 +41,14 @@ public static class BackUp {
             Logger.LogLine("Vanilla game code is in Celeste.dll (Celeste 1.5 or later)");
         }
 
+#if CELESTE_1_5
+        if (!Globals.VanillaIsNetCore)
+            throw new InvalidOperationException("This Everest build only supports Celeste 1.5 or later, but this is an older version of Celeste.");
+#else
+        if (Globals.VanillaIsNetCore)
+            throw new InvalidOperationException("This Everest build does not support Celeste 1.5 or later. Use a build made with CelesteTarget=1.5.");
+#endif
+
         // Backup game dependencies
         BackupPEDeps(Globals.PathVanillaAssembly, Globals.PathGame);
 

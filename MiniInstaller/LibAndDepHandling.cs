@@ -66,6 +66,29 @@ public static class LibAndDepHandling {
             default: return;
         }
 
+        if (Globals.VanillaIsNetCore && Globals.Platform == Globals.InstallPlatform.Windows) {
+            // Zantas: Celeste 1.5+ comes with newer native libraries (FMOD 2.03, SDL3), which its code and banks depend on.
+            // everest-lib only has the ones for Celeste 1.4, so only take what Everest itself needs from there:
+            // the Discord SDK, and SDL2 for EverestSplash (which runs in its own process).
+            if (Directory.Exists(libDstDir))
+                Directory.Delete(libDstDir, recursive: true);
+            Directory.CreateDirectory(libDstDir);
+            foreach (string libName in new string[] { "discord_game_sdk.dll", "SDL2.dll" })
+                File.Copy(Path.Combine(Globals.PathEverestLib, Path.GetFileName(libDstDir), libName), Path.Combine(libDstDir, libName));
+
+            foreach (string libName in Globals.WindowsNativeLibFileNames) {
+                string libSrc = Path.Combine(Globals.PathOrig, libName);
+                if (!File.Exists(libSrc))
+                    continue;
+                Logger.LogLine($"Copying native library from {libSrc} -> {libDstDir}");
+                File.Copy(libSrc, Path.Combine(libDstDir, libName));
+            }
+
+            // Only the NuGet provided libraries are left to copy
+            libSrcs = new string[] { libSrcs[^1] };
+            dllMap.Clear();
+        }
+
         // Copy native libraries for the OS
         if (!Directory.Exists(libDstDir))
             Directory.CreateDirectory(libDstDir);

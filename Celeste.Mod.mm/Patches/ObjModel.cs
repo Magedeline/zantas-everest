@@ -15,7 +15,13 @@ using System.Threading.Tasks;
 namespace Celeste {
     class patch_ObjModel : ObjModel {
 
+#if CELESTE_1_5
+        private Type vertexType;
+        private int vertexCount;
+        private Action<VertexBuffer> vertexUpload;
+#else
         private VertexPositionTexture[] verts;
+#endif
 
         private object _Vertices_QueuedLoadLock;
         private ValueTask<VertexBuffer> _Vertices_QueuedLoad;
@@ -125,7 +131,14 @@ namespace Celeste {
             if (mesh != null) {
                 mesh.VertexCount = list.Count - mesh.VertexStart;
             }
-            ((patch_ObjModel) objModel).verts = list.ToArray();
+            VertexPositionTexture[] vertices = list.ToArray();
+#if CELESTE_1_5
+            ((patch_ObjModel) objModel).vertexType = typeof(VertexPositionTexture);
+            ((patch_ObjModel) objModel).vertexCount = vertices.Length;
+            ((patch_ObjModel) objModel).vertexUpload = buffer => buffer.SetData(vertices);
+#else
+            ((patch_ObjModel) objModel).verts = vertices;
+#endif
             ((patch_ObjModel) objModel).ResetVertexBuffer();
             return objModel;
         }
@@ -171,8 +184,13 @@ namespace Celeste {
                             // Force-reload as we already returned true on the other thread.
                             Vertices?.Dispose();
                             // NOTE: If something dares to change verts on the fly, make it wait on any existing tasks, then make it force-reload.
+#if CELESTE_1_5
+                            Vertices = new VertexBuffer(Engine.Graphics.GraphicsDevice, vertexType, vertexCount, BufferUsage.None);
+                            vertexUpload(Vertices);
+#else
                             Vertices = new VertexBuffer(Engine.Graphics.GraphicsDevice, typeof(VertexPositionTexture), verts.Length, BufferUsage.None);
                             Vertices.SetData(verts);
+#endif
                             _Vertices_QueuedLoadLock = null;
                             return Vertices;
                         }

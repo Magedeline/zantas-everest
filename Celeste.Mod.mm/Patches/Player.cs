@@ -1,4 +1,4 @@
-﻿#pragma warning disable CS0626 // Method, operator, or accessor is marked external and has no attributes on it
+#pragma warning disable CS0626 // Method, operator, or accessor is marked external and has no attributes on it
 #pragma warning disable CS0649 // Field is never assigned to, and will always have its default value
 
 using Celeste.Mod;
@@ -18,6 +18,12 @@ using MonoMod.Utils;
 
 using _Level = Celeste.Level;
 using _Player = Celeste.Player;
+
+#if CELESTE_1_5
+using Pico8Scene = Celeste.Pico8.CartridgeScene;
+#else
+using Pico8Scene = Celeste.Pico8.Emulator;
+#endif
 
 namespace Celeste {
     class patch_Player : Player {
@@ -305,7 +311,7 @@ namespace Celeste {
             orig_SceneEnd(scene);
 
             // if we are not entering PICO-8 or the Reflection Fall cutscene...
-            if (!(patch_Engine.NextScene is Pico8.Emulator) && !(patch_Engine.NextScene is OverworldReflectionsFall)) {
+            if (!(patch_Engine.NextScene is Pico8Scene) && !(patch_Engine.NextScene is OverworldReflectionsFall)) {
                 // make sure references to the previous level don't leak if hot reloading inside of a trigger.
                 triggersInside?.Clear();
                 temp?.Clear();

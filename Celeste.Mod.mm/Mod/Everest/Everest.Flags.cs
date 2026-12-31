@@ -78,6 +78,14 @@ namespace Celeste.Mod {
                 if (File.Exists(vanillaExe)) {
                     using FileStream stream = File.OpenRead(vanillaExe);
                     using PEReader peReader = new PEReader(stream);
+
+                    // Celeste 1.5+: Celeste.exe is a native launcher without any metadata, and there is no XNA version anymore
+                    if (!peReader.HasMetadata) {
+                        VanillaIsFNA = true;
+                        VanillaIsXNA = false;
+                        return;
+                    }
+
                     MetadataReader metaReader = peReader.GetMetadataReader();
 
                     VanillaIsFNA = metaReader.AssemblyReferences.Any(handle => metaReader.GetString(metaReader.GetAssemblyReference(handle).Name) == "FNA");

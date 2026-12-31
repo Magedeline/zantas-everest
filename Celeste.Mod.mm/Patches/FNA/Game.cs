@@ -1,7 +1,11 @@
 #pragma warning disable CS0626 // Method, operator, or accessor is marked external and has no attributes on it
 
 using MonoMod;
+#if CELESTE_1_5
+using SDL3;
+#else
 using SDL2;
+#endif
 using System;
 
 namespace Microsoft.Xna.Framework {

@@ -8,6 +8,11 @@ using Celeste.Mod.Helpers;
 using Celeste.Mod.Meta;
 using Celeste.Mod.UI;
 using FMOD.Studio;
+#if CELESTE_1_5
+using Pico8Scene = Celeste.Pico8.CartridgeScene;
+#else
+using Pico8Scene = Celeste.Pico8.Emulator;
+#endif
 using Microsoft.Xna.Framework;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
@@ -659,11 +664,11 @@ namespace Celeste {
             // however we need to pay attention to the new scene, else we'll reload vanilla portraits too soon
             // and make custom portraits stop working. therefore, we ignore these scenes as they don't actually
             // exit the map
-            bool shouldReloadPortraits = nextScene is not (LevelLoader or Pico8.Emulator or OverworldReflectionsFall);
+            bool shouldReloadPortraits = nextScene is not (LevelLoader or Pico8Scene or OverworldReflectionsFall);
 
             // whether to break all links between this level and its entities.
             // similarly, if the scene we're entering shouldn't count as exiting the map, then ignore this.
-            bool shouldDissociateEntities = nextScene is not (Pico8.Emulator or OverworldReflectionsFall);
+            bool shouldDissociateEntities = nextScene is not (Pico8Scene or OverworldReflectionsFall);
 
             Everest.Events.Level.End(this, nextScene, ref shouldReloadPortraits, ref shouldDissociateEntities);
 
@@ -960,7 +965,8 @@ namespace MonoMod {
                     instr => instr.MatchLdfld("Celeste.EntityData", "Name"), // cursor.Next (get entity name)
                     instr => instr.MatchStloc(out nameLoc), // cursor.Next.Next (save entity name)
                     instr => instr.MatchLdloc(out _),
-                    instr => instr.MatchCall("<PrivateImplementationDetails>", "System.UInt32 ComputeStringHash(System.String)"));
+                    // newer compilers (Celeste 1.5) may null check, then switch on the length instead of hashing the string
+                    instr => instr.MatchCall("<PrivateImplementationDetails>", "System.UInt32 ComputeStringHash(System.String)") || instr.MatchBrfalse(out _));
                 
                 // + _currentEntityData = entityData;
                 // + _currentEntityId = entityId;

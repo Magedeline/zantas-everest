@@ -3,12 +3,17 @@
 
 using Celeste.Mod;
 using Celeste.Mod.Core;
+using Celeste.Mod.Helpers;
 using FMOD;
 using FMOD.Studio;
 using Microsoft.Xna.Framework;
 using Monocle;
 using MonoMod;
+#if CELESTE_1_5
+using SDL3;
+#else
 using SDL2;
+#endif
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -20,7 +25,12 @@ namespace Celeste {
 
         private static FMOD.Studio.System system;
         private static bool ready;
+#if CELESTE_1_5
+        private static FMOD.System lowLevelSystem;
+        private static ATTRIBUTES_3D attributes3d;
+#else
         private static FMOD.Studio._3D_ATTRIBUTES attributes3d;
+#endif
         public static FMOD.Studio.System System => system;
 
         public static Dictionary<Guid, string> cachedPaths = new Dictionary<Guid, string>();
@@ -66,9 +76,15 @@ namespace Celeste {
                 CheckFmod(FMOD.Studio.System.create(out system));
 
                 // The following snippet is missing on XNA
+#if CELESTE_1_5
+                system.getCoreSystem(out lowLevelSystem);
+                if (SDL.SDL_GetPlatform().Equals("Linux"))
+                    FMOD_SDL_Register(lowLevelSystem.handle);
+#else
                 system.getLowLevelSystem(out var lowLevelSystem);
                 if (SDL.SDL_GetPlatform().Equals("Linux"))
                     FMOD_SDL_Register(lowLevelSystem.getRaw());
+#endif
 
                 CheckFmod(system.initialize(1024, flags, FMOD.INITFLAGS.NORMAL, IntPtr.Zero));
 
@@ -88,20 +104,32 @@ namespace Celeste {
             Audio.Banks.UI = Audio.Banks.Load("ui", false);
             Audio.Banks.DlcMusic = Audio.Banks.Load("dlc_music", false);
             Audio.Banks.DlcSfxs = Audio.Banks.Load("dlc_sfx", false);
+#if CELESTE_1_5
+            Audio.Banks.V15 = Audio.Banks.Load("V15", false);
+#endif
 
             // Prepopulate cachedPaths and usedGuids as both are being used directly.
-            foreach (Bank bank in patch_Banks.Banks.Values) {
+            foreach ((string bankName, Bank bank) in patch_Banks.Banks) {
+                int unnamed = 0;
                 bank.getEventList(out EventDescription[] descs);
                 foreach (EventDescription desc in descs) {
                     if (!desc.isValid())
                         continue;
-                    desc.getID(out Guid id);
+                    desc.GetGuid(out Guid id);
                     desc.getPath(out string path);
+                    if (string.IsNullOrEmpty(path)) {
+                        // The loaded strings bank does not know this event.
+                        // This happens when a mod replaces "Master Bank.strings" with one made for another version of the game.
+                        path = $"guid://{id}";
+                        unnamed++;
+                    }
                     cachedPaths[id] = path;
                     usedGuids[path] = new HashSet<Guid>() {
                         id
                     };
                 }
+                if (unnamed > 0)
+                    Logger.Warn("Audio", $"{unnamed} of {descs.Length} events in bank \"{bankName}\" have no name in the loaded strings bank and can't be played by path!");
             }
 
             // Load any additional banks.
@@ -136,14 +164,14 @@ namespace Celeste {
                 return;
             }
 
-            if (system == null)
+            if (!system.IsSet())
                 return;
 
             // Vanilla only calls unloadAll.
             // Avoid CheckFMOD as unload can happen after failed init.
             system.unloadAll();
             system.release();
-            system = null;
+            system = default;
             ready = false;
         }
 
@@ -186,7 +214,7 @@ namespace Celeste {
 
             if (loadResult == RESULT.ERR_EVENT_ALREADY_LOADED) {
                 Logger.Warn("Audio.IngestBank", $"Cannot load {asset.PathVirtual} due to conflicting events!");
-                return null;
+                return default;
             }
 
             loadResult.CheckFMOD();
@@ -197,7 +225,7 @@ namespace Celeste {
 
             patch_Banks.ModCache[asset] = bank;
 
-            bank.getID(out Guid id);
+            bank.GetGuid(out Guid id);
             cachedBankPaths[id] = $"bank:/mods/{asset.PathVirtual["Audio/".Length..]}";
             return bank;
         }
@@ -224,7 +252,7 @@ namespace Celeste {
                         continue;
 
                     // only ingest the GUID if the corresponding event exists.
-                    if (system.getEventByID(id, out EventDescription _event) > RESULT.OK)
+                    if (system.GetEventByGuid(id, out EventDescription _event) > RESULT.OK)
                         continue;
 
                     string path = line[(indexOfSpace + 1)..].ToString();
@@ -252,21 +280,21 @@ namespace Celeste {
 
         [MonoModReplace]
         public static string GetEventName(EventInstance instance) {
-            if (Everest.Flags.IsHeadless || instance == null)
+            if (Everest.Flags.IsHeadless || !instance.IsSet())
                 return "";
 
             instance.getDescription(out EventDescription desc);
-            if (desc == null)
+            if (!desc.IsSet())
                 return "";
 
             return GetEventName(desc);
         }
 
         public static string GetEventName(EventDescription desc) {
-            if (Everest.Flags.IsHeadless || desc == null)
+            if (Everest.Flags.IsHeadless || !desc.IsSet())
                 return "";
 
-            desc.getID(out Guid id);
+            desc.GetGuid(out Guid id);
 
             if (cachedPaths.TryGetValue(id, out string path))
                 return path;
@@ -278,10 +306,10 @@ namespace Celeste {
         }
 
         public static string GetBankName(Bank bank) {
-            if (Everest.Flags.IsHeadless || bank == null)
+            if (Everest.Flags.IsHeadless || !bank.IsSet())
                 return "";
 
-            bank.getID(out Guid id);
+            bank.GetGuid(out Guid id);
 
             if (cachedBankPaths.TryGetValue(id, out string path))
                 return path;
@@ -296,7 +324,7 @@ namespace Celeste {
                 return new EventDescription(IntPtr.Zero);
             }
 
-            EventDescription desc = null;
+            EventDescription desc = default;
             if (path == null || Audio.cachedEventDescriptions.TryGetValue(path, out desc))
                 return desc;
 
@@ -306,7 +334,7 @@ namespace Celeste {
                 status = RESULT.OK;
 
             } else if (path.StartsWith("guid://")) {
-                status = system.getEventByID(Guid.Parse(path.AsSpan(7)), out desc);
+                status = system.GetEventByGuid(Guid.Parse(path.AsSpan(7)), out desc);
 
             } else {
                 status = system.getEvent(path, out desc);
@@ -376,20 +404,35 @@ namespace Celeste {
 
         }
 
-        private readonly static FILE_OPENCALLBACK ModBankOpen = (StringWrapper name, ref uint filesize, ref IntPtr handle, IntPtr userdata) => {
+#if CELESTE_1_5
+        private readonly static FILE_OPEN_CALLBACK ModBankOpen = (IntPtr name,
+#else
+        private readonly static FILE_OPENCALLBACK ModBankOpen = (StringWrapper name,
+#endif
+            ref uint filesize, ref IntPtr handle, IntPtr userdata) => {
             Stream stream = modBankAssets[userdata].Stream;
             filesize = (uint) stream.Length;
             modBankStreams[handle = (IntPtr) (++modBankHandleLast)] = stream;
             return RESULT.OK;
         };
 
-        private readonly static FILE_CLOSECALLBACK ModBankClose = (IntPtr handle, IntPtr userdata) => {
+#if CELESTE_1_5
+        private readonly static FILE_CLOSE_CALLBACK ModBankClose
+#else
+        private readonly static FILE_CLOSECALLBACK ModBankClose
+#endif
+            = (IntPtr handle, IntPtr userdata) => {
             modBankStreams[handle].Dispose();
             modBankStreams[handle] = null;
             return RESULT.OK;
         };
 
-        private readonly static FILE_READCALLBACK ModBankRead = (IntPtr handle, IntPtr buffer, uint sizebytes, ref uint bytesread, IntPtr userdata) => {
+#if CELESTE_1_5
+        private readonly static FILE_READ_CALLBACK ModBankRead
+#else
+        private readonly static FILE_READCALLBACK ModBankRead
+#endif
+            = (IntPtr handle, IntPtr buffer, uint sizebytes, ref uint bytesread, IntPtr userdata) => {
             bytesread = 0;
 
             Stream stream = modBankStreams[handle];
@@ -405,7 +448,12 @@ namespace Celeste {
             return RESULT.OK;
         };
 
-        private readonly static FILE_SEEKCALLBACK ModBankSeek = (IntPtr handle, uint pos, IntPtr userdata) => {
+#if CELESTE_1_5
+        private readonly static FILE_SEEK_CALLBACK ModBankSeek
+#else
+        private readonly static FILE_SEEKCALLBACK ModBankSeek
+#endif
+            = (IntPtr handle, uint pos, IntPtr userdata) => {
             modBankStreams[handle].Seek(pos, SeekOrigin.Begin);
             return RESULT.OK;
         };

@@ -28,6 +28,10 @@ namespace MonoMod {
 
     static partial class MonoModRules {
         public static void PatchNPC06BadelineCryingCtor(ILContext il, CustomAttribute attrib) {
+            // Celeste 1.5 no longer plays the nonexistent event
+            if (CurrentGameVersion >= new Version(1, 5, 0, 0))
+                return;
+
             ILCursor cursor = new ILCursor(il);
 
             // use conventional fallback event instead of nonexistent event event:/char/badeline/boss_idle_ground

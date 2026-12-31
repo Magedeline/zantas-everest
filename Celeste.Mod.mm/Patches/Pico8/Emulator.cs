@@ -1,5 +1,7 @@
 ﻿#pragma warning disable CS0626 // Method, operator, or accessor is marked external and has no attributes on it
 
+// Celeste 1.5 rewrote the emulator (it runs real .p8 ROMs now), so neither the font fix nor Pico8Tilemap apply there.
+#if !CELESTE_1_5
 using System;
 using Celeste.Mod;
 using Monocle;
@@ -75,3 +77,4 @@ namespace MonoMod {
 
     }
 }
+#endif

@@ -1,6 +1,10 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+#if CELESTE_1_5
+using SDL3;
+#else
 using SDL2;
+#endif
 using System;
 
 namespace Celeste.Mod {

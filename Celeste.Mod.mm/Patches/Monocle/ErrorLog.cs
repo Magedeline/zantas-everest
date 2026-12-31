@@ -10,7 +10,11 @@ using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using MonoMod.InlineRT;
 using Celeste.Mod.Helpers;
+#if CELESTE_1_5
+using SDL3;
+#else
 using SDL2;
+#endif
 using System.IO;
 
 namespace Monocle {

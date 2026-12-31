@@ -1,4 +1,5 @@
 ﻿using Celeste.Mod.Core;
+using Celeste.Mod.Helpers;
 using FMOD.Studio;
 using Microsoft.Xna.Framework;
 using Monocle;
@@ -96,7 +97,7 @@ namespace Celeste.Mod.UI {
             Audio.SetAmbience(audioPrevAmbience);
             Audio.Play(SFX.ui_main_whoosh_large_out);
 
-            if (playing != null)
+            if (playing.IsSet())
                 Audio.Stop(playing);
 
             Focused = false;
@@ -119,7 +120,7 @@ namespace Celeste.Mod.UI {
             base.SceneEnd(scene);
 
             // handle leaving the scene in non-conventional ways while in sound test (like debug commands).
-            if (playing != null)
+            if (playing.IsSet())
                 Audio.Stop(playing);
         }
 
@@ -156,7 +157,7 @@ namespace Celeste.Mod.UI {
                 UpdateDigits(selectedDigit, +1);
 
             } else if (Input.MenuConfirm.Pressed) {
-                if (playing != null)
+                if (playing.IsSet())
                     Audio.Stop(playing);
                 if (!string.IsNullOrEmpty(selectedPath)) {
                     playing = playWithMusicParams(selectedPath, musicParams);
@@ -184,9 +185,9 @@ namespace Celeste.Mod.UI {
 
         private static EventInstance playWithMusicParams(string path, Dictionary<string, float> musicParams) {
             EventInstance eventInstance = Audio.CreateInstance(path);
-            if (eventInstance != null) {
+            if (eventInstance.IsSet()) {
                 foreach (KeyValuePair<string, float> musicParam in musicParams) {
-                    eventInstance.setParameterValue(musicParam.Key, musicParam.Value);
+                    eventInstance.SetParam(musicParam.Key, musicParam.Value);
                 }
                 eventInstance.start();
                 eventInstance.release();
@@ -237,14 +238,14 @@ namespace Celeste.Mod.UI {
             for (int i = 0; i <= 1; i++) {
                 bankI += digits[i] * (int) Math.Pow(0x10, (2 - 1) - i);
             }
-            if (bankI >= banks.Length || !(banks[bankI]?.isValid() ?? false))
+            if (bankI >= banks.Length || !banks[bankI].IsSet() || !banks[bankI].isValid())
                 return;
 
             Bank bank = banks[bankI];
             selectedBankPath = patch_Audio.GetBankName(bank);
 
             bank.getEventList(out EventDescription[] events);
-            List<string> paths = events.Where(e => e?.isValid() ?? false).Select(e => patch_Audio.GetEventName(e)).ToList();
+            List<string> paths = events.Where(e => e.IsSet() && e.isValid()).Select(e => patch_Audio.GetEventName(e)).ToList();
             paths.Sort();
 
             int eventI = 0;
@@ -257,17 +258,17 @@ namespace Celeste.Mod.UI {
             selectedPath = paths[eventI];
 
             EventDescription eventDescription = Audio.GetEventDescription(selectedPath);
-            if (eventDescription != null) {
-                eventDescription.getParameterCount(out int parameterCount);
+            if (eventDescription.IsSet()) {
+                eventDescription.GetParamCount(out int parameterCount);
                 List<string> paramNames = new List<string>();
                 for (int i = 0; i < parameterCount; i++) {
-                    eventDescription.getParameterByIndex(i, out PARAMETER_DESCRIPTION param);
+                    eventDescription.GetParamByIndex(i, out PARAMETER_DESCRIPTION param);
                     paramNames.Add(param.name);
                 }
                 paramNames.Sort();
 
                 foreach (string paramName in paramNames) {
-                    eventDescription.getParameter(paramName, out PARAMETER_DESCRIPTION param);
+                    eventDescription.GetParamByName(paramName, out PARAMETER_DESCRIPTION param);
 
                     if (param.maximum == param.minimum) {
                         continue;
@@ -282,20 +283,20 @@ namespace Celeste.Mod.UI {
                         musicParamMenu.Add(new TextMenu.Slider(param.name, index => (index / 10f).ToString(), (int) (param.minimum * 10), (int) (param.maximum * 10), (int) (getParamValueOrDefault(param) * 10))
                             .Change(value => {
                                 float newValue = value / 10f;
-                                musicParams[param.name] = newValue;
+                                musicParams[paramName] = newValue;
 
                                 if (playingPath == selectedPath) {
-                                    playing.setParameterValue(param.name, newValue);
+                                    playing.SetParam(paramName, newValue);
                                 }
                             }));
                     } else {
                         // have a 1 step and use an IntSlider.
                         musicParamMenu.Add(new TextMenuExt.IntSlider(param.name, (int) param.minimum, (int) param.maximum, (int) getParamValueOrDefault(param))
                             .Change(value => {
-                                musicParams[param.name] = value;
+                                musicParams[paramName] = value;
 
                                 if (playingPath == selectedPath) {
-                                    playing.setParameterValue(param.name, value);
+                                    playing.SetParam(paramName, value);
                                 }
                             }));
                     }
@@ -305,7 +306,7 @@ namespace Celeste.Mod.UI {
 
         private float getParamValueOrDefault(PARAMETER_DESCRIPTION param) {
             if (playingPath == selectedPath) {
-                playing.getParameterValue(param.name, out _, out float result);
+                playing.GetParam(param.name, out _, out float result);
                 return result;
             }
             return param.defaultvalue;

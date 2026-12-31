@@ -25,9 +25,13 @@ namespace Microsoft.Xna.Framework.Input {
                 if (int.TryParse(cfgEnv, out int cfgEnvVal))
                     UseNewInputDriver = cfgEnvVal == 1;
 
+#if !CELESTE_1_5 // the FNA version Celeste 1.5 ships with has no static constructor here
             orig_ctor_Keyboard();
+#endif
         }
+#if !CELESTE_1_5
         private static extern void orig_ctor_Keyboard();
+#endif
 
         public static extern KeyboardState orig_GetState();
         public static KeyboardState GetState() {
@@ -43,6 +47,16 @@ namespace Microsoft.Xna.Framework.Input {
                 }
             }
 
+#if CELESTE_1_5
+            // KeyboardState.InternalSetKey no longer exists, but there is a public constructor
+            Keys[] pressed = new Keys[256];
+            int numPressed = 0;
+            for (int i = 0; i < 256; i++)
+                if ((state[i] & 0x80) != 0)
+                    pressed[numPressed++] = (Keys) i;
+            Array.Resize(ref pressed, numPressed);
+            return new KeyboardState(pressed);
+#else
             // Construct a KeyboardState object
             KeyboardState kbState = new KeyboardState();
             for (int i = 0; i < 256; i++) {
@@ -55,15 +69,17 @@ namespace Microsoft.Xna.Framework.Input {
                     Unsafe.As<KeyboardState, patch_KeyboardState>(ref kbState).SetKey((Keys) i);
             }
             return kbState;
+#endif
         }
 
         [MonoModReplace]
         public static KeyboardState GetState(PlayerIndex playerIndex) => GetState();
 
-        
+#if !CELESTE_1_5
         [MonoModLinkTo("Microsoft.Xna.Framework.Input.KeyboardState", "System.Void InternalSetKey(Microsoft.Xna.Framework.Input.Keys)")]
         [MonoModRemove]
         internal static extern void KeyboardState_InternalSetKey(ref KeyboardState state, Keys key);
+#endif
 
         [SupportedOSPlatform("windows")]
         [DllImport("user32.dll", SetLastError = true)]
@@ -71,6 +87,7 @@ namespace Microsoft.Xna.Framework.Input {
 
     }
 
+#if !CELESTE_1_5
     [GameDependencyPatch("FNA")]
     struct patch_KeyboardState {
 
@@ -82,6 +99,7 @@ namespace Microsoft.Xna.Framework.Input {
         internal void SetKey(Keys key) => InternalSetKey(key);
 
     }
+#endif
 }
 
 #pragma warning restore CS0626 // Method, operator, or accessor is marked external and has no attributes on it

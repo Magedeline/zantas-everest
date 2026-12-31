@@ -255,3 +255,6 @@ tmp-olympus/
 
 # JetBrains Rider files
 .idea/
+
+# Celeste 1.5 game assemblies used as build references. Never commit these.
+/lib-celeste-1.5/

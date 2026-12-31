@@ -123,7 +123,8 @@ namespace MonoMod {
                     instr.MatchLdfld("Celeste.EventTrigger", "Event") &&
                     instrs[instri + 1].MatchStloc(out int _) &&
                     instrs[instri + 2].MatchLdloc(out int _) &&
-                    instrs[instri + 3].MatchCall("<PrivateImplementationDetails>", "ComputeStringHash")
+                    (instrs[instri + 3].MatchCall("<PrivateImplementationDetails>", "ComputeStringHash") ||
+                    instrs[instri + 3].OpCode == OpCodes.Brfalse || instrs[instri + 3].OpCode == OpCodes.Brfalse_S) // newer compilers (Celeste 1.5) null check, then switch on the length
                 ) {
                     // Insert a call to our own event handler here.
                     // If it returns true, return.

@@ -229,6 +229,7 @@ namespace Celeste.Mod {
                 string everestLibPath = Path.Combine(AppContext.BaseDirectory, $"lib64-win-{(Environment.Is64BitProcess ? "x64" : "x86")}");
                 Environment.SetEnvironmentVariable("PATH", $"{OldPath}{Path.PathSeparator}{everestLibPath}");
 
+#if !CELESTE_1_5
                 // Register an unmanaged DLL resolver so that we can take redirect fmod.dll to fmod64.dll
                 AssemblyLoadContext.Default.ResolvingUnmanagedDll += static (_, name) => {
                     if (!name.Equals("fmod", StringComparison.OrdinalIgnoreCase) && !name.Equals("fmod.dll", StringComparison.OrdinalIgnoreCase))
@@ -236,6 +237,7 @@ namespace Celeste.Mod {
 
                     return NativeLibrary.Load("fmod64.dll");
                 };
+#endif
             } else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
                 EnsureLibPathEnvVarSet("LD_LIBRARY_PATH", Path.Combine(AppContext.BaseDirectory, "lib64-linux"));
             else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))

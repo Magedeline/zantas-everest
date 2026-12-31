@@ -91,7 +91,10 @@ namespace MiniInstaller {
 
                 DepCalls.LoadModders();
 
-                string libFNA = Path.Combine(Globals.PathGame, Path.Combine("everest-lib", "FNA.dll"));
+                // Zantas: Celeste 1.5+ needs the (SDL3 based) FNA it shipped with
+                string libFNA = Globals.VanillaIsNetCore ?
+                    Path.Combine(Globals.PathOrig, "FNA.dll") :
+                    Path.Combine(Globals.PathGame, "everest-lib", "FNA.dll");
 
                 // DepCalls.ConvertToNETCore also converts dependencies; if vanilla is FNA, then the FNA.dll in "orig"
                 // will also be copied to the workspace
@@ -225,7 +228,9 @@ namespace MiniInstaller {
                 }
 
                 if (doFNA) {
-                    DepCalls.RunMonoMod(Path.Combine(Globals.PathEverestLib, "FNA.dll"), Path.Combine(Globals.PathGame, "FNA.dll"), dllPaths: mods); // We need to patch some methods in FNA as well
+                    string origCeleste = Path.Combine(Globals.PathOrig, "Celeste.exe");
+                    bool vanillaIsNetCore = !MiscUtil.IsManagedAssembly(origCeleste);
+                    DepCalls.RunMonoMod(Path.Combine(vanillaIsNetCore ? Globals.PathOrig : Globals.PathEverestLib, "FNA.dll"), Path.Combine(Globals.PathGame, "FNA.dll"), dllPaths: mods); // We need to patch some methods in FNA as well
                 }
 
                 if (doMainGame) {
