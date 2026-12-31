@@ -53,7 +53,7 @@
   .get a.download:hover { background: #f0b743; }
   .get span { font-size: 1rem; }
 
-  .ridge { display: block; width: 100%; min-width: 46rem; height: auto; margin-top: -3rem; }
+  .ridge { display: block; width: 100%; min-width: 46rem; height: auto; }
   .ridge text { font: 600 17px Bahnschrift, "DIN Alternate", system-ui, sans-serif; fill: var(--deep); }
   .ridge .small { font-weight: 400; font-size: 15px; }
   .crop { overflow: hidden; display: flex; justify-content: flex-end; }
@@ -71,7 +71,8 @@
   footer { background: var(--deep); color: #dcebf3; padding-block: 2.5rem; font-size: 1rem; }
   footer a { color: #fff; }
   footer a:focus-visible { outline-color: #fff; }
-  @media (max-width: 40rem) { .ridge { margin-top: 0; } .ridge text { font-size: 24px; } .ridge .small { font-size: 21px; } .ridge .name { transform: translateY(-8px); } }
+  @media (min-width: 72rem) { .ridge { margin-top: -3rem; } }
+  @media (max-width: 40rem) { .ridge text { font-size: 24px; } .ridge .small { font-size: 21px; } .ridge .name { transform: translateY(-8px); } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
