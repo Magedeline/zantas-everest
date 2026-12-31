@@ -12,6 +12,17 @@ namespace MiniInstaller;
 
 public static class MiscUtil {
     
+    // Zantas: true when the file is a .NET assembly, false for a native program such as Celeste 1.5's Celeste.exe launcher.
+    public static bool IsManagedAssembly(string path) {
+        try {
+            using (FileStream fs = File.OpenRead(path))
+            using (PEReader pe = new PEReader(fs))
+                return pe.HasMetadata;
+        } catch (BadImageFormatException) {
+            return false;
+        }
+    }
+
     public static Version GetPEAssemblyVersion(string path) {
         using (FileStream fs = File.OpenRead(path))
         using (PEReader pe = new PEReader(fs))

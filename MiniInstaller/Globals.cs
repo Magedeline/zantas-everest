@@ -6,7 +6,7 @@ namespace MiniInstaller;
 
 public static class Globals {
     public static readonly ReadOnlyCollection<string> WindowsNativeLibFileNames = Array.AsReadOnly(new string[] {
-        "fmod.dll", "fmodstudio.dll", "CSteamworks.dll", "steam_api.dll", "FNA3D.dll", "SDL2.dll"
+        "fmod.dll", "fmodstudio.dll", "CSteamworks.dll", "steam_api.dll", "steam_api64.dll", "FNA3D.dll", "SDL2.dll", "SDL3.dll"
     });
     
     public static readonly ReadOnlyCollection<string> EverestSystemLibs = Array.AsReadOnly(new string[] {
@@ -20,6 +20,10 @@ public static class Globals {
     public static string PathEverestDLL;
     public static string PathEverestLib;
     public static string PathOrig;
+    // Zantas: the vanilla file inside "orig" that holds the game's code. Celeste 1.4 and older keep it in Celeste.exe;
+    // Celeste 1.5+ ships Celeste.exe as a native launcher and keeps the code in Celeste.dll. Set by BackUp.Backup.
+    public static string PathVanillaAssembly;
+    public static bool VanillaIsNetCore;
     public static string PathLog;
     public static string PathTmp;
     public static string PathMiniInstallerWorkspace;
