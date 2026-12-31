@@ -99,7 +99,7 @@ namespace MiniInstaller {
                 // DepCalls.ConvertToNETCore also converts dependencies; if vanilla is FNA, then the FNA.dll in "orig"
                 // will also be copied to the workspace
                 // (as Backup.Backup applies patch libraries, the FNA.dll in orig will be the copy from "lib-vanilla")
-                DepCalls.ConvertToNETCore(Path.Combine(Globals.PathOrig, "Celeste.exe"), moddedCeleste);
+                DepCalls.ConvertToNETCore(Globals.PathVanillaAssembly, moddedCeleste);
 
                 // Always bring FNA from "everest-lib"
                 // XNA Celeste does not ship with FNA.dll, and the "lib-vanilla" version may differ from the one in "everest-lib"
@@ -227,7 +227,10 @@ namespace MiniInstaller {
 
                 if (coreGameCacheRegen) {
                     // We really only need to coreify celeste
-                    DepCalls.ConvertToNETCoreSingle(Path.Combine(Globals.PathOrig, "Celeste.exe"), coreGameCacheFile);
+                    // Celeste 1.5+ keeps the game's code in orig/Celeste.dll
+                    string origExe = Path.Combine(Globals.PathOrig, "Celeste.exe");
+                    string origAsm = MiscUtil.IsManagedAssembly(origExe) ? origExe : Path.ChangeExtension(origExe, ".dll");
+                    DepCalls.ConvertToNETCoreSingle(origAsm, coreGameCacheFile);
                 }
 
                 if (doFNA) {

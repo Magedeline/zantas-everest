@@ -18,8 +18,32 @@ public static class BackUp {
         Backup(Globals.PathCelesteExe);
         Backup(Path.ChangeExtension(Globals.PathCelesteExe, ".pdb"));
 
+        // Find the vanilla file that holds the game's code
+        string origExe = Path.Combine(Globals.PathOrig, Path.GetRelativePath(Globals.PathGame, Globals.PathCelesteExe));
+        if (MiscUtil.IsManagedAssembly(origExe)) {
+            Globals.PathVanillaAssembly = origExe;
+            Globals.VanillaIsNetCore = false;
+        } else {
+            // Celeste 1.5+: Celeste.exe is a native launcher, the code is in Celeste.dll next to it
+            string origDll = Path.ChangeExtension(origExe, ".dll");
+            if (!File.Exists(origDll)) {
+                if (!File.Exists(Globals.PathEverestDLL))
+                    throw new FileNotFoundException("Celeste.exe is a native launcher, but there is no Celeste.dll next to it.", Globals.PathEverestDLL);
+
+                // Only a Celeste.dll that Everest has not patched yet is a vanilla one
+                Dictionary<string, Version> refs = MiscUtil.GetPEAssemblyReferences(Globals.PathEverestDLL);
+                if (refs.ContainsKey("NETCoreifier") || refs.ContainsKey("MonoMod.Utils"))
+                    throw new InvalidOperationException("Celeste.dll is already patched and there is no backup of the original in \"orig\". Restore the game's original files (for example by verifying them in Steam) and try again.");
+
+                Backup(Globals.PathEverestDLL);
+            }
+            Globals.PathVanillaAssembly = origDll;
+            Globals.VanillaIsNetCore = true;
+            Logger.LogLine("Vanilla game code is in Celeste.dll (Celeste 1.5 or later)");
+        }
+
         // Backup game dependencies
-        BackupPEDeps(Path.Combine(Globals.PathOrig, Path.GetRelativePath(Globals.PathGame, Globals.PathCelesteExe)), Globals.PathGame);
+        BackupPEDeps(Globals.PathVanillaAssembly, Globals.PathGame);
 
         // Backup all system libraries explicitly, as we'll delete those
         foreach (string file in Directory.GetFiles(Globals.PathGame)) {
@@ -49,7 +73,11 @@ public static class BackUp {
 
         // Apply patch vanilla libraries
         string patchLibsDir = Path.Combine(Globals.PathEverestLib, "lib-vanilla");
-        if (Directory.Exists(patchLibsDir)) {
+        if (Directory.Exists(patchLibsDir) && Globals.VanillaIsNetCore) {
+            // These libraries are replacements for Celeste 1.4's; Celeste 1.5+ keeps the ones it shipped with
+            Logger.LogLine("Skipping patch vanilla libraries (Celeste 1.5 or later)");
+            Directory.Delete(patchLibsDir, recursive: true);
+        } else if (Directory.Exists(patchLibsDir)) {
             static void ApplyVanillaPatchLibs(string patchLibsDir, string targetDir) {
                 foreach (string src in Directory.GetFileSystemEntries(patchLibsDir)) {
                     string dst = Path.Combine(targetDir, Path.GetRelativePath(patchLibsDir, src));

@@ -155,6 +155,12 @@ namespace MonoMod {
                 }
             }
 
+            // Celeste 1.5+ no longer hardcodes its version in the constructor, it reads its own assembly version instead
+            // (older builds all have an assembly version of 1.0.0.0, so this can't misreport them)
+            Version asmVer = modder.Module.Assembly.Name.Version;
+            if (asmVer != null && asmVer >= new Version(1, 5, 0, 0))
+                return asmVer;
+
             throw new InvalidOperationException("Couldn't determine Celeste version");
         }
 
