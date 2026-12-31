@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Windows setup program. It targets .NET Framework 4.8, which Windows 10 and 11 already have, so it needs no runtime. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>11</LangVersion>
+    <AssemblyName>Lhotse-Setup</AssemblyName>
+    <RootNamespace>Lhotse.Setup</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>Lhotse Setup</Product>
+    <AssemblyTitle>Lhotse Setup (unofficial Everest fork for Celeste 1.5)</AssemblyTitle>
+    <Company>Magedeline</Company>
+    <Copyright>MIT License. Everest is copyright (c) 2018 Everest Team</Copyright>
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=Setup/</PathMap>
+    <EverestVersion Condition="'$(EverestVersion)' == ''">dev</EverestVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.IO.Compression" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>EverestVersion</_Parameter1>
+      <_Parameter2>$(EverestVersion)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Payload)' != ''">
+    <EmbeddedResource Include="$(Payload)" LogicalName="main.zip" />
+  </ItemGroup>
+
+</Project>

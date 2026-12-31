@@ -144,8 +144,8 @@ namespace MiniInstaller {
                 Logger.LogErr("Installing Everest failed.");
                 if (msg.Contains("--->")) Logger.LogErr("Please review the error after the '--->' to see if you can fix it on your end.");
                 Logger.LogErr("");
-                Logger.LogErr("If you need help, please create a new issue on GitHub @ https://github.com/EverestAPI/Everest");
-                Logger.LogErr("or join the #modding_help channel on Discord (invite in the repo).");
+                Logger.LogErr("If you need help, please create a new issue on GitHub @ https://github.com/Magedeline/zantas-everest");
+                Logger.LogErr("This is an unofficial fork: please do not report its problems to the Everest team.");
                 Logger.LogErr("Make sure to upload your log file.");
                 return 1;
 

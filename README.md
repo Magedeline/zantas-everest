@@ -1,3 +1,20 @@
+# Lhotse: an unofficial Everest fork for Celeste 1.5
+
+**This is not the official Everest.** It is an experimental fork that runs on Celeste 1.5 (FMOD 2.03, SDL3, .NET 10). It is not made or supported by the Everest team, so please report its problems [here](https://github.com/Magedeline/zantas-everest/issues) and not to them. If you play Celeste 1.4, use the [official Everest](https://everestapi.github.io/).
+
+[**Download and instructions**](https://magedeline.github.io/zantas-everest/)
+
+### Building the fork
+- Clone with submodules. You need the .NET 8, 9 and 10 SDKs.
+- For Celeste 1.4: `scripts/build-release.ps1 -Target 1.4 -Build 6843`
+- For Celeste 1.5: copy `Celeste.dll` and `FNA.dll` from your own unmodded Celeste 1.5 into `lib-celeste-1.5/` (git ignores that folder; never commit them), then run `scripts/build-release.ps1 -Target 1.5 -Build 6843 -Setup`
+- The results are in `artifacts/`.
+- `.github/workflows/build.yml` and `.azure-pipelines/build.yml` do the same on GitHub Actions and Azure Pipelines. They skip the 1.5 build unless the secret `CELESTE_15_REFS_URL` is set.
+
+The rest of this page is the original Everest readme.
+
+----
+
 # Everest - Celeste Mod Loader / Base API
 
 ### License: MIT

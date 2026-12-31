@@ -232,7 +232,7 @@
     EVERESTUPDATER_WAITFORINSTALLER=	正在等待安装程序完成
 	EVERESTUPDATER_INSTALLERFAILED=	    安装失败，返回代码 {0}
 	EVERESTUPDATER_STARTINGFAILED=	    启动安装程序失败！
-	EVERESTUPDATER_ERRORHINT1=		    请在 GitHub 上提出一个新的 Issue @ https://github.com/EverestAPI/Everest
+	EVERESTUPDATER_ERRORHINT1=		    请在 GitHub 上提出一个新的 Issue @ https://github.com/Magedeline/zantas-everest
 	EVERESTUPDATER_ERRORHINT2=	    	或加入 Discord 上的 #modding_help 频道（在 GitHub 里有邀请链接）。
 	EVERESTUPDATER_ERRORHINT3=	    	确保上传你的 log.txt
 

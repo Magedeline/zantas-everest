@@ -140,7 +140,7 @@
 	EVERESTUPDATER_RESTARTING=		Reiniciando
 	EVERESTUPDATER_RESTARTINGIN=	Reiniciando em {0}
 	EVERESTUPDATER_STARTINGFAILED=	A iniciação do instalador falhou!
-	EVERESTUPDATER_ERRORHINT1=		Por favor crie um novo issue no GitHub @ https://github.com/EverestAPI/Everest
+	EVERESTUPDATER_ERRORHINT1=		Por favor crie um novo issue no GitHub @ https://github.com/Magedeline/zantas-everest
 	EVERESTUPDATER_ERRORHINT2=		ou entre em #modding_help no Discord (convite no repositório).
 	EVERESTUPDATER_ERRORHINT3=		Certifique-se de enviar seu log.txt
 

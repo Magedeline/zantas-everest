@@ -218,7 +218,7 @@
 	EVERESTUPDATER_WAITFORINSTALLER=	Installation en cours...
 	EVERESTUPDATER_INSTALLERFAILED=	L'installation a échoué ! Code de retour : {0}
 	EVERESTUPDATER_STARTINGFAILED=	Le lancement de l'installateur a échoué.
-	EVERESTUPDATER_ERRORHINT1=		Merci de créer une "issue" sur GitHub : https://github.com/EverestAPI/Everest
+	EVERESTUPDATER_ERRORHINT1=		Merci de créer une "issue" sur GitHub : https://github.com/Magedeline/zantas-everest
 	EVERESTUPDATER_ERRORHINT2=		ou de rejoindre le salon #modding_help sur Discord (invitation sur le dépôt GitHub),
 	EVERESTUPDATER_ERRORHINT3=		et attache ton log.txt à ton rapport.
 # Mod Updater

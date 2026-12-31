@@ -235,7 +235,7 @@
 	EVERESTUPDATER_WAITFORINSTALLER=	インストールが完了するのを待っています
 	EVERESTUPDATER_INSTALLERFAILED=	インストールに失敗しました： exit code {0}
 	EVERESTUPDATER_STARTINGFAILED=	インストーラーを開始できませんでした！
-	EVERESTUPDATER_ERRORHINT1=		GitHub @ https://github.com/EverestAPI/Everest 上で新しくissueを作成するか、
+	EVERESTUPDATER_ERRORHINT1=		GitHub @ https://github.com/Magedeline/zantas-everest 上で新しくissueを作成するか、
 	EVERESTUPDATER_ERRORHINT2=		Discord上の#modding_help チャンネルに参加してください（上記レポジトリで招待を受けられます）。
 	EVERESTUPDATER_ERRORHINT3=		log.txtも忘れずにアップロードしてください
 

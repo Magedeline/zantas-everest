@@ -164,6 +164,41 @@ namespace Celeste.Mod {
 
             }
 
+#if CELESTE_1_5
+            // Zantas: official Everest builds are made for Celeste 1.4 and can't be installed on 1.5,
+            // so only offer the releases of this fork.
+            public const string ForkReleasesURL = "https://api.github.com/repos/Magedeline/zantas-everest/releases";
+
+            public static List<Source> Sources = new List<Source>() {
+                new Source {
+                    Name = "updater_src_stable",
+                    Description = "updater_src_release_github",
+                    UpdatePriority = UpdatePriority.High,
+                    Index = () => ForkReleasesURL,
+                    ParseData = ForkReleasesParser
+                },
+            };
+
+            /// <summary>
+            /// Reads this fork's GitHub releases. Releases without a main.zip or a "v1.BUILD.x" tag are skipped.
+            /// </summary>
+            private static List<Entry> ForkReleasesParser(Source source, string dataRaw) {
+                List<Entry> entries = new List<Entry>();
+                foreach (JObject release in JArray.Parse(dataRaw)) {
+                    Match tag = Regex.Match(release["tag_name"]?.ToString() ?? "", @"^v1\.(\d+)\.\d+");
+                    if (!tag.Success || (release["draft"]?.ToObject<bool>() ?? false))
+                        continue;
+
+                    JToken asset = (release["assets"] as JArray)?.FirstOrDefault(a => a["name"]?.ToString() == "main.zip");
+                    if (asset == null)
+                        continue;
+
+                    int build = int.Parse(tag.Groups[1].Value);
+                    entries.Add(new Entry(build.ToString(), asset["browser_download_url"].ToString(), build, source) { IsNativeBuild = true });
+                }
+                return entries;
+            }
+#else
             public static List<Source> Sources = new List<Source>() {
                 new Source {
                     Name = "updater_src_stable",
@@ -188,6 +223,7 @@ namespace Celeste.Mod {
                     ParseData = UpdateListParser("dev")
                 },
             };
+#endif
 
             internal static Task _VersionListRequestTask;
             public static Task RequestAll() {

@@ -1,0 +1,81 @@
+name: Build
+
+on:
+  push:
+    branches: [celeste-1.5-fmod2, lhotse]
+    tags: ['v1.*']
+  pull_request:
+    branches: [celeste-1.5-fmod2, lhotse]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Celeste ${{ matrix.target }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ['1.4', '1.5']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0 # MonoMod works out its version from its history
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+
+      # Building for 1.5 needs reference copies of the game's Celeste.dll and FNA.dll. They are not in this repository.
+      # The secret CELESTE_15_REFS_URL can point to a private zip that holds them; without it the 1.5 build is skipped.
+      - name: Get the Celeste 1.5 reference files
+        id: refs
+        shell: pwsh
+        env:
+          REFS_URL: ${{ secrets.CELESTE_15_REFS_URL }}
+        run: |
+          if ('${{ matrix.target }}' -eq '1.4') { 'ready=true' >> $env:GITHUB_OUTPUT; exit 0 }
+          if (-not $env:REFS_URL) {
+            '::notice::Celeste 1.5 build skipped: the secret CELESTE_15_REFS_URL is not set.'
+            'ready=false' >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          Invoke-WebRequest $env:REFS_URL -OutFile "$env:RUNNER_TEMP/refs.zip"
+          Expand-Archive "$env:RUNNER_TEMP/refs.zip" lib-celeste-1.5
+          'ready=true' >> $env:GITHUB_OUTPUT
+
+      - name: Build number
+        if: steps.refs.outputs.ready == 'true'
+        id: number
+        shell: pwsh
+        run: |
+          # A tag v1.6843.0 is build 6843, revision 0. Other builds use the newest tag, with the run number as revision.
+          $tag = if ('${{ github.ref_type }}' -eq 'tag') { '${{ github.ref_name }}' } else { git describe --tags --abbrev=0 --match 'v1.*' 2>$null }
+          $build = 0; $revision = ${{ github.run_number }}
+          if ($tag -match '^v1\.(\d+)\.(\d+)') { $build = $Matches[1]; if ('${{ github.ref_type }}' -eq 'tag') { $revision = $Matches[2] } }
+          "build=$build" >> $env:GITHUB_OUTPUT
+          "revision=$revision" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      - name: Build and pack
+        if: steps.refs.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          $setup = '${{ matrix.target }}' -eq '1.5'
+          ./scripts/build-release.ps1 -Target '${{ matrix.target }}' -Build ${{ steps.number.outputs.build }} -Revision ${{ steps.number.outputs.revision }} -Setup:$setup
+
+      - uses: actions/upload-artifact@v4
+        if: steps.refs.outputs.ready == 'true'
+        with:
+          name: everest-celeste-${{ matrix.target }}
+          path: |
+            artifacts/stage-${{ matrix.target }}/main.zip
+            artifacts/stage-${{ matrix.target }}/*.exe
+            artifacts/stage-${{ matrix.target }}/SHA256SUMS.txt

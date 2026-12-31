@@ -180,7 +180,7 @@
 	EVERESTUPDATER_RESTARTING=		Перезапуск
 	EVERESTUPDATER_RESTARTINGIN=	Перезапуск через {0}
 	EVERESTUPDATER_STARTINGFAILED=	Не удалось запустить установщик!
-	EVERESTUPDATER_ERRORHINT1=		Пожалуйста, создайте новый отчёт на GitHub @ https://github.com/EverestAPI/Everest
+	EVERESTUPDATER_ERRORHINT1=		Пожалуйста, создайте новый отчёт на GitHub @ https://github.com/Magedeline/zantas-everest
 	EVERESTUPDATER_ERRORHINT2=		или посетите канал #modding_help в Discord (приглашение в репозитории).
 	EVERESTUPDATER_ERRORHINT3=		Не забудьте загрузить ваш log.txt
 

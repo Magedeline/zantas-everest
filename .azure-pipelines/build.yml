@@ -1,146 +1,75 @@
-# .NET Desktop
-# Build and run tests for .NET Desktop or Windows classic desktop solutions.
-# Add steps that publish symbols, save build artifacts, and more:
-# https://docs.microsoft.com/azure/devops/pipelines/apps/windows/dot-net
+# Builds this fork for Celeste 1.4 and 1.5 on Azure Pipelines.
+#
+# Setup (once, by the owner of the Azure DevOps organization):
+#   Pipelines > New pipeline > GitHub > Magedeline/zantas-everest > Existing YAML file > /.azure-pipelines/build.yml
+#
+# The 1.5 build needs reference copies of the game's Celeste.dll and FNA.dll, which are not in this repository.
+# Set the secret variable CELESTE_15_REFS_URL to a private zip that holds them. Without it, the 1.5 build is skipped.
+
+trigger:
+  branches:
+    include: [celeste-1.5-fmod2, lhotse]
+pr:
+  branches:
+    include: [celeste-1.5-fmod2, lhotse]
 
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: 'windows-latest'
 
-variables:
-  solution: '**/*.sln'
-  buildPlatform: 'Any CPU'
-  buildConfiguration: 'Release'
-  runtimeVersion: 'net8.0' # Must match TargetFramework in the csprojs
-  VANILLA_CACHE: $(Pipeline.Workspace)/vanilla
-
-name: '$(Build.BuildId)+$(Build.BuildIdOffset)'
+strategy:
+  matrix:
+    Celeste_1_4:
+      target: '1.4'
+    Celeste_1_5:
+      target: '1.5'
 
 steps:
-  # Pre-build steps.
-
-- task: ShellScript@2
-  displayName: 'Set up Mono' # the "sn" tool from mono is needed for the build
-  inputs:
-    scriptPath: ./.azure-pipelines/install-mono.sh
+- checkout: self
+  submodules: recursive
+  fetchDepth: 0
 
 - task: UseDotNet@2
-  displayName: 'Set up .NET'
-  inputs: # packageType defaults to sdk
-    version: 9.0.304 # net9.0 required by MonoMod
+  displayName: 'Set up .NET 8'
+  inputs:
+    version: 8.0.x
+- task: UseDotNet@2
+  displayName: 'Set up .NET 9'
+  inputs:
+    version: 9.0.x
+- task: UseDotNet@2
+  displayName: 'Set up .NET 10'
+  inputs:
+    version: 10.0.x
 
-- task: DotNetCoreCLI@2
-  displayName: 'Restore NuGet packages'
-  inputs:
-    command: 'restore'
-    projects: '$(solution)'
-
-- task: PowerShell@2
-  displayName: 'Run .azure-pipelines/prebuild.ps1'
-  inputs:
-    filePath: '.azure-pipelines/prebuild.ps1'
-
-# Build.
-- task: DotNetCoreCLI@2
-  displayName: 'Build'
-  inputs:
-    command: 'publish'
-    publishWebProjects: false
-    zipAfterPublish: false
-    projects: '*/*.csproj'
-    arguments: '--configuration $(buildConfiguration) "/p:Configuration=$(buildConfiguration)" --no-restore'
-
-# Create and "publish" main artifact.
-- task: CopyFiles@2
-  displayName: 'Pack main artifact: NETCoreifier'
-  continueOnError: true
-  inputs:
-    sourceFolder: '$(Build.SourcesDirectory)/NETCoreifier/bin/Release/$(runtimeVersion)/publish'
-    contents: '**'
-    targetFolder: '$(Build.ArtifactStagingDirectory)/main/'
-    cleanTargetFolder: true
-    overWrite: true
-    flattenFolders: false
-- task: CopyFiles@2
-  displayName: 'Pack main artifact: Celeste.Mod.mm'
-  continueOnError: true
-  inputs:
-    sourceFolder: '$(Build.SourcesDirectory)/Celeste.Mod.mm/bin/Release/$(runtimeVersion)/publish'
-    contents: '**'
-    targetFolder: '$(Build.ArtifactStagingDirectory)/main/'
-    cleanTargetFolder: false
-    overWrite: true
-    flattenFolders: false
-- task: CopyFiles@2
-  displayName: 'Pack main artifact: MiniInstaller'
-  continueOnError: true
-  inputs:
-    sourceFolder: '$(Build.SourcesDirectory)/MiniInstaller/bin/Release/$(runtimeVersion)/publish'
-    contents: '**'
-    targetFolder: '$(Build.ArtifactStagingDirectory)/main/'
-    cleanTargetFolder: false
-    overWrite: true
-    flattenFolders: false
-- task: PublishBuildArtifacts@1
-  displayName: 'Publish main artifact'
-  continueOnError: true
-  inputs:
-    pathtoPublish: '$(Build.ArtifactStagingDirectory)/main/'
-    artifactName: 'main'
-    publishLocation: 'Container'
-
-# Verify patches.
-- task: Cache@2
-  displayName: Cache Vanilla files
-  continueOnError: true
-  inputs:
-    key: '"lib-stripped" | "$(BIN_USERNAME)" | "$(BIN_PASSWORD)"'
-    path: $(VANILLA_CACHE)
-    cacheHitVar: CACHE_RESTORED
-- task: PowerShell@2
-  condition: succeeded()
-  displayName: 'Verify patches'
-  inputs:
-    filePath: '.azure-pipelines/verify.ps1'
+- pwsh: |
+    if ('$(target)' -eq '1.4') { '##vso[task.setvariable variable=ready]true'; exit 0 }
+    # An undefined variable arrives as its own name
+    if (-not $env:REFS_URL -or $env:REFS_URL -like '$(*') {
+      '##vso[task.logissue type=warning]Celeste 1.5 build skipped: the secret variable CELESTE_15_REFS_URL is not set.'
+      '##vso[task.setvariable variable=ready]false'
+      exit 0
+    }
+    Invoke-WebRequest $env:REFS_URL -OutFile "$env:AGENT_TEMPDIRECTORY/refs.zip"
+    Expand-Archive "$env:AGENT_TEMPDIRECTORY/refs.zip" lib-celeste-1.5
+    '##vso[task.setvariable variable=ready]true'
+  displayName: 'Get the Celeste 1.5 reference files'
   env:
-    BIN_URL: $(BIN_URL)
-    BIN_USERNAME: $(BIN_USERNAME)
-    BIN_PASSWORD: $(BIN_PASSWORD)
+    REFS_URL: $(CELESTE_15_REFS_URL)
 
-# Post-build steps.
-- task: PowerShell@2
-  name: PostBuild
-  condition: succeeded()
-  displayName: 'Run .azure-pipelines/postbuild.ps1'
-  continueOnError: true
-  inputs:
-    filePath: '.azure-pipelines/postbuild.ps1'
-  env:
-    BIN_URL: $(BIN_URL)
+- pwsh: |
+    $tag = git describe --tags --abbrev=0 --match 'v1.*' 2>$null
+    $build = if ($tag -match '^v1\.(\d+)\.') { $Matches[1] } else { 0 }
+    ./scripts/build-release.ps1 -Target '$(target)' -Build $build -Revision $(Build.BuildId) -Setup:('$(target)' -eq '1.5')
+  displayName: 'Build and pack'
+  condition: and(succeeded(), eq(variables['ready'], 'true'))
 
-# Create and "publish" Olympus artifacts.
-- task: PublishBuildArtifacts@1
-  condition: eq(variables['olympus'], 'True')
-  displayName: 'Publish olympus-meta artifact'
-  continueOnError: true
-  inputs:
-    pathtoPublish: '$(Build.ArtifactStagingDirectory)/olympus/meta/'
-    artifactName: 'olympus-meta'
-    publishLocation: 'Container'
-- task: PublishBuildArtifacts@1
-  condition: eq(variables['olympus'], 'True')
-  displayName: 'Publish olympus-build artifact'
-  continueOnError: true
-  inputs:
-    pathtoPublish: '$(Build.ArtifactStagingDirectory)/olympus/build/'
-    artifactName: 'olympus-build'
-    publishLocation: 'Container'
+- pwsh: |
+    New-Item -ItemType Directory -Force "$(Build.ArtifactStagingDirectory)/out" | Out-Null
+    Get-ChildItem "artifacts/stage-$(target)" -File | Copy-Item -Destination "$(Build.ArtifactStagingDirectory)/out"
+  displayName: 'Collect the results'
+  condition: and(succeeded(), eq(variables['ready'], 'true'))
 
-# Create and "publish" mono-cil-strip binary artifacts
-- task: PublishBuildArtifacts@1
-  condition: eq(variables['lib_stripped'], 'True')
-  displayName: 'Publish lib-stripped artifact'
-  continueOnError: true
-  inputs:
-    pathtoPublish: '$(Build.ArtifactStagingDirectory)/lib-stripped/build/'
-    artifactName: 'lib-stripped'
-    publishLocation: 'Container'
+- publish: '$(Build.ArtifactStagingDirectory)/out'
+  artifact: 'everest-celeste-$(target)'
+  displayName: 'Publish the results'
+  condition: and(succeeded(), eq(variables['ready'], 'true'))

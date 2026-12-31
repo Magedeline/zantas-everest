@@ -229,7 +229,7 @@
 	EVERESTUPDATER_WAITFORINSTALLER=	Waiting for installer to finish
 	EVERESTUPDATER_INSTALLERFAILED=	Installer failed: exit code {0}
 	EVERESTUPDATER_STARTINGFAILED=	인스톨러 실행 실패!
-	EVERESTUPDATER_ERRORHINT1=		GitHub @ https://github.com/EverestAPI/Everest 에서 새로운 이슈를 작성하거나
+	EVERESTUPDATER_ERRORHINT1=		GitHub @ https://github.com/Magedeline/zantas-everest 에서 새로운 이슈를 작성하거나
 	EVERESTUPDATER_ERRORHINT2=		셀레스트 공식 디스코드의 #modding_help 채널에 방문해주세요(위의 리포지토리에서 참여 가능).
 	EVERESTUPDATER_ERRORHINT3=		log.txt를 잊지 말고 꼭 업로드해주세요.
 

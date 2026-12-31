@@ -207,7 +207,7 @@
 	EVERESTUPDATER_WAITFORINSTALLER=		Oczekiwanie na zakończenie instalacji
 	EVERESTUPDATER_INSTALLERFAILED=			Instalacja nie powiodła się: kod wyjścia {0}
 	EVERESTUPDATER_STARTINGFAILED=			Uruchomienie instalatora nie powiodło się!
-	EVERESTUPDATER_ERRORHINT1=				Prosimy o zgłoszenie tego błędu na GitHub @ https://github.com/EverestAPI/Everest
+	EVERESTUPDATER_ERRORHINT1=				Prosimy o zgłoszenie tego błędu na GitHub @ https://github.com/Magedeline/zantas-everest
 	EVERESTUPDATER_ERRORHINT2=				lub utwórz wątek w kanale #modding_help na Discordzie (zaproszenie w repozytorium).
 	EVERESTUPDATER_ERRORHINT3=				Pamiętaj, by załączyć swój log.txt
 
